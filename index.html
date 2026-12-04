@@ -1,24 +1,22 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>IAWBEG | Women's Business Empowerment Grant</title>
+  <title>IAWBEG | International Women's Business Empowerment Grant</title>
 
-  <meta name="description" content="IAWBEG supports eligible women through business empowerment and grant initiatives. Explore programme information, eligibility and approved applicant announcements.">
+  <meta name="description" content="IAWBEG promotes women's business empowerment, entrepreneurship and economic opportunities across communities.">
 
-  <meta name="theme-color" content="#123d2b">
+  <meta name="theme-color" content="#542078">
 
   <link rel="stylesheet" href="style.css">
 
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Font Awesome Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 
@@ -26,9 +24,9 @@
 
   <!-- ANNOUNCEMENT BAR -->
   <div class="announcement-bar">
-    <p>
-      Empowering women. Supporting businesses. Creating opportunities.
-    </p>
+    <div class="container">
+      <p>Empowering women. Strengthening businesses. Inspiring change.</p>
+    </div>
   </div>
 
   <!-- HEADER -->
@@ -37,7 +35,7 @@
 
       <a href="#home" class="brand">
         <span class="brand-mark">
-          <i class="fa-solid fa-hand-holding-heart"></i>
+          <i class="fa-solid fa-hands-holding-circle"></i>
         </span>
 
         <span class="brand-text">
@@ -57,19 +55,31 @@
       </button>
 
       <nav class="main-navigation" id="mainNavigation">
-
         <a href="#home">Home</a>
         <a href="#about">About Us</a>
         <a href="#programme">Our Programme</a>
-        <a href="#benefits">Benefits</a>
-        <a href="#how-it-works">How It Works</a>
-        <a href="#approved-applicants">Approved Applicants</a>
+        <a href="#benefits">Our Impact</a>
+        <a href="#approved-applicants">Applicants</a>
+        <a href="#stories">Stories</a>
         <a href="#faq">FAQ</a>
+        <a href="#contact" class="nav-contact">Contact Us</a>
 
-        <a href="#contact" class="nav-contact">
-          Get in Touch
-        </a>
-
+        <div class="language-control">
+          <i class="fa-solid fa-globe"></i>
+          <select id="languageSelector" aria-label="Select website language">
+            <option value="en">English</option>
+            <option value="fr">Français</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="th">ไทย</option>
+            <option value="fil">Filipino</option>
+            <option value="id">Bahasa Indonesia</option>
+            <option value="es">Español</option>
+            <option value="de">Deutsch</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+        </div>
       </nav>
 
     </div>
@@ -77,111 +87,96 @@
 
   <main>
 
-    <!-- HERO SECTION -->
+    <!-- HERO -->
     <section class="hero-section" id="home">
-
       <div class="container hero-container">
 
         <div class="hero-content">
-
-          <span class="section-tag">
-            WOMEN'S BUSINESS EMPOWERMENT
-          </span>
+          <span class="section-tag">WOMEN'S BUSINESS EMPOWERMENT</span>
 
           <h1>
-            Empowering Women.
-            <span>Building Businesses.</span>
-            Creating a Better Future.
+            When Women Thrive,
+            <span>Communities Flourish.</span>
           </h1>
 
           <p>
-            IAWBEG is committed to supporting women's economic
-            participation through business empowerment initiatives,
-            opportunities and access to programme support.
+            Supporting women's ambitions, encouraging entrepreneurship
+            and creating opportunities for women to build stronger
+            businesses and brighter futures.
           </p>
 
           <div class="hero-actions">
-
             <a href="#programme" class="btn btn-primary">
-              Explore Our Programme
+              Discover Our Programme
               <i class="fa-solid fa-arrow-right"></i>
             </a>
 
-            <a href="#how-it-works" class="btn btn-outline">
-              Learn How It Works
+            <a href="#about" class="btn btn-outline">
+              Learn About Us
             </a>
-
           </div>
 
           <div class="hero-trust">
-            <span>
-              <i class="fa-solid fa-check-circle"></i>
-              Women-focused initiative
-            </span>
-
-            <span>
-              <i class="fa-solid fa-globe"></i>
-              International outreach
-            </span>
+            <span><i class="fa-solid fa-heart"></i> Women-centred empowerment</span>
+            <span><i class="fa-solid fa-earth-africa"></i> International outlook</span>
           </div>
-
         </div>
 
         <div class="hero-image">
           <img
-            src="https://images.unsplash.com/photo-1573497620053-ea5300f94f21?auto=format&fit=crop&w=1000&q=85"
-            alt="Women working together in a business environment"
+            src="https://images.unsplash.com/photo-1573497620053-ea5300f94f21?auto=format&fit=crop&w=1200&q=85"
+            alt="Women collaborating in a professional environment"
+            fetchpriority="high"
           >
 
           <div class="hero-image-caption">
-            <i class="fa-solid fa-heart"></i>
-            <span>
-              Supporting women's ambition and enterprise
-            </span>
+            <i class="fa-solid fa-sun"></i>
+            <span>Celebrating the strength, experience and ambition of women</span>
           </div>
         </div>
 
-      </div>
+        <div class="hero-decoration hero-decoration-one"></div>
+        <div class="hero-decoration hero-decoration-two"></div>
 
+      </div>
     </section>
 
     <!-- INTRODUCTION -->
     <section class="intro-section">
       <div class="container intro-container">
-
         <span class="section-tag">WELCOME TO IAWBEG</span>
 
         <h2>
-          Opportunities That Help Women Move Forward
+          Every Woman Deserves the Opportunity to Grow.
         </h2>
 
         <p>
-          We believe women should have opportunities to develop their
-          ideas, strengthen their businesses and contribute meaningfully
-          to their communities.
+          We believe that women's experience, knowledge, creativity
+          and determination are powerful forces for positive change.
+          We promote opportunities that encourage women to develop
+          businesses and strengthen their communities.
         </p>
-
       </div>
     </section>
 
-    <!-- ABOUT US -->
+    <!-- ABOUT -->
     <section class="about-section section-padding" id="about">
-
       <div class="container two-column-layout">
 
         <div class="about-image">
           <img
-            src="https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1000&q=85"
-            alt="Women collaborating and planning business activities"
+            src="https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1100&q=85"
+            alt="Women working together and sharing business ideas"
+            loading="lazy"
           >
+          <div class="image-accent"></div>
         </div>
 
         <div class="about-content">
-
-          <span class="section-tag">ABOUT US</span>
+          <span class="section-tag">WHO WE ARE</span>
 
           <h2>
-            Building Stronger Opportunities for Women
+            Experience, Enterprise and Empowerment.
           </h2>
 
           <p>
@@ -191,33 +186,36 @@
           </p>
 
           <p>
-            Through business empowerment initiatives and programme
-            support, our goal is to help eligible women pursue their
-            business ambitions and work towards sustainable growth.
+            We recognise the value of women at every stage of their
+            business journey, including mature women whose experience,
+            skills and ideas can contribute to thriving enterprises.
+          </p>
+
+          <p>
+            Through our programme initiatives, we aim to encourage
+            women to pursue their ambitions and explore opportunities
+            for sustainable business development.
           </p>
 
           <a href="#programme" class="text-link">
-            Discover Our Programme
+            Explore Our Programme
             <i class="fa-solid fa-arrow-right"></i>
           </a>
-
         </div>
 
       </div>
-
     </section>
 
-    <!-- MISSION AND VISION -->
+    <!-- PURPOSE -->
     <section class="mission-section section-padding" id="mission">
-
       <div class="container">
 
         <div class="section-heading">
-          <span class="section-tag">OUR PURPOSE</span>
-          <h2>Our Mission and Vision</h2>
+          <span class="section-tag">WHAT GUIDES US</span>
+          <h2>Our Mission, Vision and Commitment</h2>
           <p>
-            Creating an environment where women can pursue business
-            opportunities with confidence and purpose.
+            Promoting a world where women have the opportunity
+            and encouragement to pursue their ambitions.
           </p>
         </div>
 
@@ -227,13 +225,11 @@
             <div class="info-icon">
               <i class="fa-solid fa-bullseye"></i>
             </div>
-
             <h3>Our Mission</h3>
-
             <p>
-              To encourage women's entrepreneurship by supporting
-              business development, economic participation and access
-              to relevant empowerment opportunities.
+              To encourage women's entrepreneurship through business
+              development initiatives, economic participation and
+              access to relevant empowerment opportunities.
             </p>
           </article>
 
@@ -241,93 +237,136 @@
             <div class="info-icon">
               <i class="fa-solid fa-eye"></i>
             </div>
-
             <h3>Our Vision</h3>
-
             <p>
-              A future where women have greater opportunities to
-              establish, develop and strengthen businesses and
-              contribute to thriving communities.
+              A future where women can establish, develop and
+              strengthen businesses and make meaningful contributions
+              to their communities.
             </p>
           </article>
 
           <article class="info-card">
             <div class="info-icon">
-              <i class="fa-solid fa-hands-holding-circle"></i>
+              <i class="fa-solid fa-handshake-angle"></i>
             </div>
-
             <h3>Our Commitment</h3>
-
             <p>
               To promote responsible programme administration,
-              transparent communication and respect for the women
+              transparent communication and respect for women
               participating in our initiatives.
             </p>
           </article>
 
         </div>
-
       </div>
+    </section>
 
+    <!-- WOMEN WE CELEBRATE -->
+    <section class="women-section section-padding" id="women">
+      <div class="container">
+
+        <div class="section-heading">
+          <span class="section-tag">WOMEN OF EXPERIENCE</span>
+          <h2>Celebrating Women. Recognising Possibilities.</h2>
+          <p>
+            Women bring knowledge, resilience, experience and
+            determination to business and community development.
+          </p>
+        </div>
+
+        <div class="women-gallery">
+
+          <article class="woman-card woman-card-large">
+            <img
+              src="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=900&q=85"
+              alt="Woman entrepreneur portrait"
+              loading="lazy"
+            >
+            <div class="woman-card-caption">
+              <span>Experience</span>
+              <h3>Strength in Every Journey</h3>
+            </div>
+          </article>
+
+          <article class="woman-card">
+            <img
+              src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=900&q=85"
+              alt="Women collaborating on business ideas"
+              loading="lazy"
+            >
+            <div class="woman-card-caption">
+              <span>Enterprise</span>
+              <h3>Ideas That Grow</h3>
+            </div>
+          </article>
+
+          <article class="woman-card">
+            <img
+              src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=900&q=85"
+              alt="Professional woman portrait"
+              loading="lazy"
+            >
+            <div class="woman-card-caption">
+              <span>Opportunity</span>
+              <h3>Confidence to Lead</h3>
+            </div>
+          </article>
+
+        </div>
+      </div>
     </section>
 
     <!-- PROGRAMME -->
     <section class="programme-section section-padding" id="programme">
-
       <div class="container two-column-layout">
 
         <div class="programme-content">
-
           <span class="section-tag">OUR PROGRAMME</span>
 
-          <h2>
-            Women's Business Empowerment Grant
-          </h2>
+          <h2>Women's Business Empowerment Grant</h2>
 
           <p>
-            The programme is designed to support eligible women who
-            are pursuing business ideas, operating small enterprises
+            The programme is designed to support eligible women
+            pursuing business ideas, operating small enterprises
             or seeking opportunities to strengthen their businesses.
           </p>
 
           <p>
             Programme information, eligibility requirements and
-            applicable support details should be reviewed before
-            participating.
+            applicable support details should be reviewed through
+            official IAWBEG communication channels.
           </p>
 
           <a href="#eligibility" class="btn btn-primary">
             View Eligibility
             <i class="fa-solid fa-arrow-right"></i>
           </a>
-
         </div>
 
         <div class="programme-image">
           <img
-            src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1000&q=85"
+            src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1100&q=85"
             alt="Women discussing business development"
+            loading="lazy"
           >
         </div>
 
       </div>
-
     </section>
 
-    <!-- FUNDING INFORMATION -->
+    <!-- FUNDING -->
     <section class="funding-section section-padding">
-
       <div class="container funding-container">
 
-        <span class="section-tag">PROGRAMME SUPPORT</span>
+        <span class="section-tag">OPPORTUNITIES FOR WOMEN</span>
 
-        <h2>Supporting Women's Business Ambitions</h2>
+        <h2>Helping Women Move Their Business Ideas Forward.</h2>
 
         <p>
           Programme support and grant information are communicated
-          through official IAWBEG channels. Any grant amount, payment
-          record or beneficiary announcement should be based on
-          verified programme records.
+          through official IAWBEG channels. Grant amounts, payment
+          records and beneficiary announcements should always be
+          based on verified programme records.
         </p>
 
         <a href="#contact" class="btn btn-light">
@@ -336,22 +375,18 @@
         </a>
 
       </div>
-
     </section>
 
     <!-- BENEFITS -->
     <section class="benefits-section section-padding" id="benefits">
-
       <div class="container">
 
         <div class="section-heading">
-          <span class="section-tag">WHY THIS INITIATIVE</span>
-
-          <h2>Areas of Empowerment</h2>
-
+          <span class="section-tag">OUR AREAS OF FOCUS</span>
+          <h2>Creating Opportunities for Progress</h2>
           <p>
-            Supporting women through opportunities that encourage
-            business development and economic participation.
+            Encouraging women through initiatives that promote
+            enterprise, confidence and economic participation.
           </p>
         </div>
 
@@ -361,8 +396,8 @@
             <i class="fa-solid fa-store"></i>
             <h3>Business Development</h3>
             <p>
-              Encouraging women to establish and strengthen their
-              business activities.
+              Encouraging women to establish and strengthen
+              their business activities.
             </p>
           </article>
 
@@ -370,8 +405,8 @@
             <i class="fa-solid fa-chart-line"></i>
             <h3>Economic Participation</h3>
             <p>
-              Promoting opportunities for women to participate in
-              economic activities.
+              Promoting opportunities for women to participate
+              in economic activities.
             </p>
           </article>
 
@@ -385,29 +420,24 @@
 
           <article class="benefit-card">
             <i class="fa-solid fa-people-group"></i>
-            <h3>Community Impact</h3>
+            <h3>Community Development</h3>
             <p>
-              Supporting women who want to make positive contributions
+              Supporting women who want to contribute positively
               to their communities.
             </p>
           </article>
 
         </div>
-
       </div>
-
     </section>
 
     <!-- ELIGIBILITY -->
     <section class="eligibility-section section-padding" id="eligibility">
-
       <div class="container eligibility-container">
 
         <div class="section-heading">
           <span class="section-tag">PARTICIPATION</span>
-
           <h2>Who Can Participate?</h2>
-
           <p>
             Participation is subject to the official programme
             requirements and eligibility assessment.
@@ -415,7 +445,6 @@
         </div>
 
         <div class="eligibility-list">
-
           <div>
             <i class="fa-solid fa-circle-check"></i>
             Women who meet the programme's stated eligibility criteria.
@@ -428,32 +457,28 @@
 
           <div>
             <i class="fa-solid fa-circle-check"></i>
-            Applicants who can provide the required programme details.
+            Applicants able to provide the required programme details.
           </div>
 
           <div>
             <i class="fa-solid fa-circle-check"></i>
             Applicants who comply with the programme's application terms.
           </div>
-
         </div>
 
       </div>
-
     </section>
 
     <!-- HOW IT WORKS -->
     <section class="how-section section-padding" id="how-it-works">
-
       <div class="container">
 
         <div class="section-heading">
           <span class="section-tag">THE PROCESS</span>
           <h2>How It Works</h2>
-
           <p>
-            An overview of the programme participation and
-            verification process.
+            An overview of programme participation and
+            verification procedures.
           </p>
         </div>
 
@@ -464,8 +489,8 @@
             <i class="fa-solid fa-file-lines"></i>
             <h3>Application</h3>
             <p>
-              Applicants provide the information required by the
-              programme.
+              Applicants provide the information required
+              by the programme.
             </p>
           </article>
 
@@ -474,18 +499,18 @@
             <i class="fa-solid fa-clipboard-check"></i>
             <h3>Programme Review</h3>
             <p>
-              Submitted information is reviewed in line with
-              programme procedures.
+              Submitted information is reviewed in line
+              with programme procedures.
             </p>
           </article>
 
           <article class="step-card">
             <span class="step-number">03</span>
             <i class="fa-solid fa-id-card"></i>
-            <h3>Programme Identification</h3>
+            <h3>Identification</h3>
             <p>
-              Approved programme records can be issued an
-              identification and verification reference.
+              Eligible programme records can be issued
+              an identification and verification reference.
             </p>
           </article>
 
@@ -494,32 +519,24 @@
             <i class="fa-solid fa-shield-halved"></i>
             <h3>Verification</h3>
             <p>
-              Visitors can use an official verification link or QR
-              code to check a published programme record.
+              Visitors can use an official verification link
+              or QR code to check a published programme record.
             </p>
           </article>
 
         </div>
-
       </div>
-
     </section>
 
     <!-- APPROVED APPLICANTS -->
-    <section
-      class="approved-applicants-section section-padding"
-      id="approved-applicants"
-    >
-
+    <section class="approved-applicants-section section-padding" id="approved-applicants">
       <div class="container">
 
         <div class="section-heading">
           <span class="section-tag">PROGRAMME RECORDS</span>
-
           <h2>Approved Applicants</h2>
-
           <p>
-            View applicant announcements published through the
+            Applicant announcements published through the
             official IAWBEG programme platform.
           </p>
         </div>
@@ -540,14 +557,10 @@
             id="approvedApplicantsList"
             aria-live="polite"
           >
-
-            <!-- Published applicant cards will load here from Firebase. -->
-
             <div class="applicants-loading" id="applicantsLoading">
               <i class="fa-solid fa-spinner fa-spin"></i>
-              <p>Loading approved applicant announcements...</p>
+              <p>Loading applicant announcements...</p>
             </div>
-
           </div>
 
           <button
@@ -561,50 +574,36 @@
 
         </div>
 
-        <div
-          class="applicants-dots"
-          id="applicantsDots"
-          aria-label="Applicant carousel navigation"
-        ></div>
+        <div class="applicants-dots" id="applicantsDots"></div>
 
       </div>
-
     </section>
 
     <!-- STORIES -->
     <section class="stories-section section-padding" id="stories">
-
       <div class="container">
 
         <div class="section-heading">
           <span class="section-tag">COMMUNITY VOICES</span>
-
           <h2>Words of Encouragement</h2>
-
           <p>
-            Messages and stories shared through official programme
-            publications.
+            Stories, messages and experiences shared through
+            official programme publications.
           </p>
         </div>
 
         <div class="public-stories-list" id="publicStoriesList">
-
-          <!-- Separately published stories will load here from Firebase. -->
-
           <div class="stories-loading" id="storiesLoading">
             <i class="fa-solid fa-spinner fa-spin"></i>
             <p>Loading published stories...</p>
           </div>
-
         </div>
 
       </div>
-
     </section>
 
     <!-- VERIFICATION -->
     <section class="verification-section section-padding" id="verification">
-
       <div class="container verification-container">
 
         <div class="verification-icon">
@@ -612,40 +611,35 @@
         </div>
 
         <div class="verification-content">
-
           <span class="section-tag">OFFICIAL RECORD CHECK</span>
 
           <h2>Verify an IAWBEG Programme Record</h2>
 
           <p>
-            Use the verification link or QR code provided with an
-            applicant's programme identification to view the
-            corresponding public record.
+            Use the verification link or QR code provided with
+            an applicant's programme identification to view
+            the corresponding public record.
           </p>
 
           <p>
-            Verification confirms the status displayed in the IAWBEG
-            programme database. It is not a government-issued
+            Verification confirms the status displayed in the
+            IAWBEG programme database. It is not a government-issued
             credential or independent proof of a financial transfer.
           </p>
-
         </div>
 
       </div>
-
     </section>
 
     <!-- FAQ -->
     <section class="faq-section section-padding" id="faq">
-
       <div class="container">
 
         <div class="section-heading">
           <span class="section-tag">HELP CENTRE</span>
           <h2>Frequently Asked Questions</h2>
-
           <p>
-            Find answers to common questions about the IAWBEG initiative.
+            Answers to common questions about the IAWBEG initiative.
           </p>
         </div>
 
@@ -656,7 +650,6 @@
               What is IAWBEG?
               <i class="fa-solid fa-chevron-down"></i>
             </summary>
-
             <p>
               IAWBEG is an initiative focused on women's business
               empowerment and opportunities for eligible participants.
@@ -668,7 +661,6 @@
               Who can participate?
               <i class="fa-solid fa-chevron-down"></i>
             </summary>
-
             <p>
               Participation depends on the official programme
               eligibility requirements.
@@ -680,7 +672,6 @@
               How can I check an applicant's programme status?
               <i class="fa-solid fa-chevron-down"></i>
             </summary>
-
             <p>
               Use the applicant's official IAWBEG verification link
               or scan the QR code on their programme identification.
@@ -692,7 +683,6 @@
               Where can I find approved applicant announcements?
               <i class="fa-solid fa-chevron-down"></i>
             </summary>
-
             <p>
               Published announcements appear in the Approved
               Applicants section of this homepage.
@@ -704,121 +694,89 @@
               How can I contact IAWBEG?
               <i class="fa-solid fa-chevron-down"></i>
             </summary>
-
             <p>
-              You can contact the organisation using the official
-              WhatsApp link or email address in the Get in Touch section.
+              Use the official WhatsApp contact link or the
+              organisation's published contact details below.
             </p>
           </details>
 
         </div>
-
       </div>
-
     </section>
 
-    <!-- GET IN TOUCH -->
+    <!-- CONTACT -->
     <section class="contact-section section-padding" id="contact">
-
       <div class="container">
 
         <div class="section-heading">
-          <span class="section-tag">CONTACT US</span>
-
+          <span class="section-tag">LET'S CONNECT</span>
           <h2>Get in Touch</h2>
-
           <p>
-            For programme information, enquiries and official
-            communication, please use our contact details below.
+            For programme information and enquiries, please
+            use our contact details below.
           </p>
         </div>
 
         <div class="contact-grid">
 
-          <!-- OFFICE ADDRESS -->
           <div class="contact-card">
-
             <div class="contact-icon">
               <i class="fa-solid fa-location-dot"></i>
             </div>
-
-            <h3>Our Office</h3>
-
-            <address id="officeAddress">
+            <h3>Office Address</h3>
+            <p>
               85 Nith Street<br>
               Glasgow<br>
               G1 3GB<br>
               United Kingdom
-            </address>
-
+            </p>
           </div>
 
-          <!-- WHATSAPP: ICON ONLY, PHONE NUMBER HIDDEN -->
           <div class="contact-card">
-
             <div class="contact-icon">
               <i class="fa-brands fa-whatsapp"></i>
             </div>
-
             <h3>WhatsApp</h3>
-
-            <p>
-              Chat with our team directly on WhatsApp.
-            </p>
+            <p>Connect with our team through WhatsApp.</p>
 
             <a
               href="https://wa.me/2347014879905"
-              class="contact-social-link whatsapp-contact-link"
+              class="whatsapp-contact"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Chat with IAWBEG on WhatsApp"
-              title="Chat with us on WhatsApp"
+              aria-label="Contact IAWBEG on WhatsApp"
             >
               <i class="fa-brands fa-whatsapp"></i>
+              Chat with us
             </a>
-
           </div>
 
-          <!-- EMAIL -->
           <div class="contact-card">
-
             <div class="contact-icon">
               <i class="fa-solid fa-envelope"></i>
             </div>
-
-            <h3>Email Us</h3>
-
+            <h3>Email Enquiries</h3>
             <p>
-              Send an email to our official team.
+              Official email contact details will be published
+              here when available.
             </p>
-
-            <!-- Add the official IAWBEG email address when supplied. -->
-            <span class="email-address-pending">
-              Official email address to be added
-            </span>
-
           </div>
 
         </div>
-
       </div>
-
     </section>
 
   </main>
 
   <!-- FOOTER -->
   <footer class="site-footer">
-
     <div class="container footer-container">
 
       <div class="footer-brand">
-
         <a href="#home" class="brand footer-logo">
           <span class="brand-mark">
-            <i class="fa-solid fa-hand-holding-heart"></i>
+            <i class="fa-solid fa-hands-holding-circle"></i>
           </span>
-
           <span class="brand-text">
             <strong>IAWBEG</strong>
             <small>Women's Business Empowerment</small>
@@ -827,69 +785,53 @@
 
         <p>
           Encouraging women's entrepreneurship and supporting
-          business empowerment opportunities.
+          opportunities for business development.
         </p>
-
       </div>
 
       <div class="footer-links">
-
-        <h3>Quick Links</h3>
-
-        <a href="#home">Home</a>
+        <h3>Explore</h3>
         <a href="#about">About Us</a>
         <a href="#programme">Our Programme</a>
-        <a href="#benefits">Benefits</a>
+        <a href="#benefits">Our Impact</a>
         <a href="#approved-applicants">Approved Applicants</a>
-
+        <a href="#stories">Community Stories</a>
       </div>
 
       <div class="footer-links">
-
         <h3>Information</h3>
-
-        <a href="#how-it-works">How It Works</a>
         <a href="#eligibility">Eligibility</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#verification">Verification</a>
         <a href="#faq">Frequently Asked Questions</a>
         <a href="privacy-policy.html">Privacy Policy</a>
         <a href="terms.html">Terms and Conditions</a>
-
       </div>
 
       <div class="footer-links">
-
-        <h3>Contact</h3>
-
-        <p>85 Nith Street, Glasgow, G1 3GB, United Kingdom</p>
-
+        <h3>Connect</h3>
+        <a href="#contact">Contact Us</a>
         <a
           href="https://wa.me/2347014879905"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="WhatsApp IAWBEG"
         >
-          <i class="fa-brands fa-whatsapp"></i>
-          WhatsApp
+          <i class="fa-brands fa-whatsapp"></i> WhatsApp
         </a>
-
       </div>
 
     </div>
 
     <div class="footer-bottom">
-
       <div class="container">
         <p>
-          &copy; <span id="currentYear">2026</span>
-          IAWBEG. All rights reserved.
+          &copy; <span id="currentYear"></span> IAWBEG.
+          All rights reserved.
         </p>
       </div>
-
     </div>
-
   </footer>
 
-  <!-- HOMEPAGE JAVASCRIPT -->
   <script type="module" src="app.js"></script>
 
 </body>
