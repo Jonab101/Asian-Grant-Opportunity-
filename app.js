@@ -1,10 +1,15 @@
 
 /* =========================================================
    IAWBEG PUBLIC WEBSITE
-   Firebase connection, approved applicants and public stories
+   Firebase + Live Homepage + Mobile Menu
+   Automatic Country, Language, Currency and Time Zone
    ========================================================= */
 
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {
+  initializeApp,
+  getApps,
+  getApp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 
 import {
   getFirestore,
@@ -34,7 +39,100 @@ const app = getApps().length
 const db = getFirestore(app);
 
 /* =========================================================
-   2. GENERAL HELPERS
+   2. GLOBAL VISITOR LOCATION SETTINGS
+   ========================================================= */
+
+const visitor = {
+  country: "",
+  countryCode: "",
+  language: "en",
+  currency: "GBP",
+  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+  locationDetected: false
+};
+
+const LANGUAGE_OPTIONS = [
+  "en",
+  "fr",
+  "zh",
+  "ja",
+  "ko",
+  "th",
+  "fil",
+  "id",
+  "es",
+  "de",
+  "hi"
+];
+
+const COUNTRY_SETTINGS = {
+  NG: { language: "en", currency: "NGN" },
+  GB: { language: "en", currency: "GBP" },
+  US: { language: "en", currency: "USD" },
+  CA: { language: "en", currency: "CAD" },
+  AU: { language: "en", currency: "AUD" },
+  NZ: { language: "en", currency: "NZD" },
+
+  FR: { language: "fr", currency: "EUR" },
+  BE: { language: "fr", currency: "EUR" },
+  SN: { language: "fr", currency: "XOF" },
+  CI: { language: "fr", currency: "XOF" },
+  CM: { language: "fr", currency: "XAF" },
+  CD: { language: "fr", currency: "CDF" },
+  ML: { language: "fr", currency: "XOF" },
+  BF: { language: "fr", currency: "XOF" },
+  NE: { language: "fr", currency: "XOF" },
+  TG: { language: "fr", currency: "XOF" },
+  BJ: { language: "fr", currency: "XOF" },
+  CH: { language: "fr", currency: "CHF" },
+
+  CN: { language: "zh", currency: "CNY" },
+  TW: { language: "zh", currency: "TWD" },
+  HK: { language: "zh", currency: "HKD" },
+  MO: { language: "zh", currency: "MOP" },
+
+  JP: { language: "ja", currency: "JPY" },
+  KR: { language: "ko", currency: "KRW" },
+  TH: { language: "th", currency: "THB" },
+  PH: { language: "fil", currency: "PHP" },
+  ID: { language: "id", currency: "IDR" },
+
+  ES: { language: "es", currency: "EUR" },
+  MX: { language: "es", currency: "MXN" },
+  CO: { language: "es", currency: "COP" },
+  AR: { language: "es", currency: "ARS" },
+  CL: { language: "es", currency: "CLP" },
+  PE: { language: "es", currency: "PEN" },
+
+  DE: { language: "de", currency: "EUR" },
+  AT: { language: "de", currency: "EUR" },
+
+  IN: { language: "hi", currency: "INR" }
+};
+
+const LANGUAGE_ALIASES = {
+  tl: "fil",
+  zh: "zh",
+  "zh-cn": "zh",
+  "zh-tw": "zh",
+  fil: "fil",
+  en: "en",
+  fr: "fr",
+  ja: "ja",
+  ko: "ko",
+  th: "th",
+  id: "id",
+  es: "es",
+  de: "de",
+  hi: "hi"
+};
+
+let googleTranslateReady = false;
+let translationInitialized = false;
+let googleTranslateScriptLoading = false;
+
+/* =========================================================
+   3. GENERAL HELPERS
    ========================================================= */
 
 const $ = (selector) => document.querySelector(selector);
@@ -85,6 +183,26 @@ function validImageURL(value) {
   return "";
 }
 
+function safeLink(value) {
+  if (!value) return "";
+
+  try {
+    const url = new URL(value, window.location.origin);
+
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      return url.href;
+    }
+  } catch {
+    return "";
+  }
+
+  return "";
+}
+
+/* =========================================================
+   4. MONEY FORMATTING
+   ========================================================= */
+
 function formatGBP(value) {
   const amount = Number(value);
 
@@ -103,25 +221,30 @@ function formatLocalMoney(value, currency) {
   }
 
   const amount = Number(value);
+  const selectedCurrency = currency || visitor.currency;
 
   if (!Number.isFinite(amount)) {
-    return `${value} ${currency || ""}`.trim();
+    return `${value} ${selectedCurrency || ""}`.trim();
   }
 
-  if (currency && /^[A-Z]{3}$/.test(currency)) {
+  if (selectedCurrency && /^[A-Z]{3}$/.test(selectedCurrency)) {
     try {
       return new Intl.NumberFormat(undefined, {
         style: "currency",
-        currency,
+        currency: selectedCurrency,
         maximumFractionDigits: 2
       }).format(amount);
     } catch {
-      // Use the fallback below.
+      // Use fallback.
     }
   }
 
-  return `${amount.toLocaleString()} ${currency || ""}`.trim();
+  return `${amount.toLocaleString()} ${selectedCurrency || ""}`.trim();
 }
+
+/* =========================================================
+   5. TIME ZONE AND DATE FORMATTING
+   ========================================================= */
 
 function formatDate(value) {
   if (!value) return "";
@@ -136,65 +259,361 @@ function formatDate(value) {
 
   if (Number.isNaN(date.getTime())) return "";
 
-  return date.toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "long",
-    year: "numeric"
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: visitor.timeZone
+    }).format(date);
+  } catch {
+    return date.toLocaleDateString();
+  }
+}
+
+function formatTime(value) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: visitor.timeZone
+    }).format(date);
+  } catch {
+    return date.toLocaleTimeString();
+  }
+}
+
+/* =========================================================
+   6. GOOGLE TRANSLATION ENGINE
+   ========================================================= */
+
+function prepareTranslationElement() {
+  if ($("#google_translate_element")) return;
+
+  const element = document.createElement("div");
+
+  element.id = "google_translate_element";
+
+  element.style.position = "absolute";
+  element.style.width = "1px";
+  element.style.height = "1px";
+  element.style.overflow = "hidden";
+  element.style.clip = "rect(0, 0, 0, 0)";
+  element.style.whiteSpace = "nowrap";
+
+  document.body.appendChild(element);
+}
+
+function loadGoogleTranslate() {
+  if (googleTranslateScriptLoading || googleTranslateReady) return;
+
+  prepareTranslationElement();
+
+  googleTranslateScriptLoading = true;
+
+  window.googleTranslateElementInit = function () {
+    if (!window.google || !window.google.translate) return;
+
+    new window.google.translate.TranslateElement(
+      {
+        pageLanguage: "en",
+        includedLanguages: LANGUAGE_OPTIONS.join(","),
+        autoDisplay: false
+      },
+      "google_translate_element"
+    );
+
+    googleTranslateReady = true;
+    googleTranslateScriptLoading = false;
+
+    if (visitor.language !== "en") {
+      setTimeout(() => {
+        applyGoogleLanguage(visitor.language);
+      }, 800);
+    }
+  };
+
+  const script = document.createElement("script");
+
+  script.src =
+    "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+
+  script.async = true;
+
+  script.onerror = () => {
+    googleTranslateScriptLoading = false;
+    console.warn("The translation service could not be loaded.");
+  };
+
+  document.head.appendChild(script);
+}
+
+function applyGoogleLanguage(language) {
+  if (!LANGUAGE_OPTIONS.includes(language)) return;
+
+  visitor.language = language;
+
+  document.documentElement.setAttribute("lang", language);
+
+  try {
+    const cookieValue = language === "en"
+      ? "/en/en"
+      : `/en/${language}`;
+
+    document.cookie =
+      `googtrans=${cookieValue};path=/;max-age=31536000;SameSite=Lax`;
+
+    document.cookie =
+      `googtrans=${cookieValue};path=/;domain=${window.location.hostname};max-age=31536000;SameSite=Lax`;
+  } catch {
+    // Translation can still work through the Google selector.
+  }
+
+  if (!googleTranslateReady) {
+    loadGoogleTranslate();
+    return;
+  }
+
+  const combo = document.querySelector(".goog-te-combo");
+
+  if (combo) {
+    combo.value = language;
+    combo.dispatchEvent(new Event("change"));
+  } else {
+    setTimeout(() => {
+      const retryCombo = document.querySelector(".goog-te-combo");
+
+      if (retryCombo) {
+        retryCombo.value = language;
+        retryCombo.dispatchEvent(new Event("change"));
+      }
+    }, 1000);
+  }
+
+  updateLanguageSelector(language);
+}
+
+function updateLanguageSelector(language) {
+  const selector = $("#languageSelector");
+
+  if (!selector) return;
+
+  if (Array.from(selector.options).some((option) => option.value === language)) {
+    selector.value = language;
+  }
+}
+
+function setupLanguageSelector() {
+  const selector = $("#languageSelector");
+
+  if (!selector) return;
+
+  selector.addEventListener("change", () => {
+    const selectedLanguage = selector.value;
+
+    if (!LANGUAGE_OPTIONS.includes(selectedLanguage)) return;
+
+    try {
+      localStorage.setItem("iawbeg_preferred_language", selectedLanguage);
+    } catch {
+      // Continue without saved preference.
+    }
+
+    applyGoogleLanguage(selectedLanguage);
   });
 }
 
-function safeLink(value) {
-  if (!value) return "";
+/* =========================================================
+   7. AUTOMATIC COUNTRY AND LOCATION DETECTION
+   ========================================================= */
 
+function getBrowserLanguage() {
+  const browserLanguage =
+    navigator.language ||
+    navigator.userLanguage ||
+    "en";
+
+  const normalized = browserLanguage.toLowerCase();
+
+  return LANGUAGE_ALIASES[normalized] ||
+    LANGUAGE_ALIASES[normalized.split("-")[0]] ||
+    "en";
+}
+
+function getSavedLanguage() {
   try {
-    const url = new URL(value, window.location.origin);
+    const saved = localStorage.getItem("iawbeg_preferred_language");
 
-    if (url.protocol === "https:" || url.protocol === "http:") {
-      return url.href;
+    if (LANGUAGE_OPTIONS.includes(saved)) {
+      return saved;
     }
   } catch {
-    return "";
+    // Continue with automatic detection.
   }
 
   return "";
 }
 
+function setVisitorLocation(data) {
+  const countryCode = String(data.country_code || "").toUpperCase();
+
+  const settings = COUNTRY_SETTINGS[countryCode] || {
+    language: getBrowserLanguage(),
+    currency: data.currency?.code || "GBP"
+  };
+
+  visitor.country = data.country || "";
+  visitor.countryCode = countryCode;
+  visitor.currency = data.currency?.code || settings.currency;
+  visitor.timeZone =
+    data.timezone?.id ||
+    Intl.DateTimeFormat().resolvedOptions().timeZone ||
+    "UTC";
+
+  visitor.locationDetected = true;
+
+  const savedLanguage = getSavedLanguage();
+
+  visitor.language = savedLanguage || settings.language;
+
+  updateLanguageSelector(visitor.language);
+
+  if (!translationInitialized) {
+    translationInitialized = true;
+    loadGoogleTranslate();
+  } else {
+    applyGoogleLanguage(visitor.language);
+  }
+
+  document.documentElement.setAttribute("lang", visitor.language);
+
+  document.documentElement.dataset.country = countryCode;
+
+  document.documentElement.dataset.timezone = visitor.timeZone;
+}
+
+async function detectVisitorLocation() {
+  const savedLanguage = getSavedLanguage();
+
+  if (savedLanguage) {
+    visitor.language = savedLanguage;
+    updateLanguageSelector(savedLanguage);
+  }
+
+  try {
+    const response = await fetch("https://ipwho.is/", {
+      method: "GET",
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("Location service unavailable.");
+    }
+
+    const data = await response.json();
+
+    if (!data.success) {
+      throw new Error("Location could not be detected.");
+    }
+
+    setVisitorLocation(data);
+
+  } catch (error) {
+    console.warn("Automatic location detection unavailable:", error);
+
+    visitor.language = savedLanguage || getBrowserLanguage();
+
+    updateLanguageSelector(visitor.language);
+
+    visitor.timeZone =
+      Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+    if (!translationInitialized) {
+      translationInitialized = true;
+      loadGoogleTranslate();
+    } else {
+      applyGoogleLanguage(visitor.language);
+    }
+  }
+}
+
 /* =========================================================
-   3. MOBILE NAVIGATION
+   8. MOBILE NAVIGATION
    ========================================================= */
 
 function setupNavigation() {
   const menuButton =
+    $("#mobileMenuToggle") ||
     $("#menuToggle") ||
-    $(".menu-toggle") ||
-    $("#mobileMenuButton");
+    $(".mobile-menu-toggle");
 
   const navigation =
+    $("#mainNavigation") ||
     $("#navLinks") ||
-    $(".nav-links") ||
-    $("nav ul");
+    $(".main-navigation") ||
+    $(".nav-links");
 
   if (!menuButton || !navigation) return;
 
+  menuButton.setAttribute("aria-expanded", "false");
+  menuButton.setAttribute("aria-controls", navigation.id || "mainNavigation");
+
   menuButton.addEventListener("click", () => {
-    navigation.classList.toggle("active");
+    const isOpen = navigation.classList.toggle("active");
+
+    menuButton.setAttribute("aria-expanded", String(isOpen));
 
     menuButton.setAttribute(
-      "aria-expanded",
-      navigation.classList.contains("active") ? "true" : "false"
+      "aria-label",
+      isOpen ? "Close navigation menu" : "Open navigation menu"
     );
+
+    menuButton.innerHTML = isOpen
+      ? '<i class="fas fa-times" aria-hidden="true"></i>'
+      : '<i class="fas fa-bars" aria-hidden="true"></i>';
   });
 
   navigation.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {
       navigation.classList.remove("active");
+
       menuButton.setAttribute("aria-expanded", "false");
+      menuButton.setAttribute("aria-label", "Open navigation menu");
+
+      menuButton.innerHTML =
+        '<i class="fas fa-bars" aria-hidden="true"></i>';
     });
+  });
+
+  document.addEventListener("click", (event) => {
+    if (
+      !navigation.contains(event.target) &&
+      !menuButton.contains(event.target)
+    ) {
+      navigation.classList.remove("active");
+
+      menuButton.setAttribute("aria-expanded", "false");
+      menuButton.setAttribute("aria-label", "Open navigation menu");
+
+      menuButton.innerHTML =
+        '<i class="fas fa-bars" aria-hidden="true"></i>';
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 768) {
+      navigation.classList.remove("active");
+      menuButton.setAttribute("aria-expanded", "false");
+    }
   });
 }
 
 /* =========================================================
-   4. APPROVED APPLICANTS
+   9. APPROVED APPLICANTS
    ========================================================= */
 
 const applicantsContainer = $("#approvedApplicantsList");
@@ -236,8 +655,7 @@ function getApplicantCard(data) {
 
   const state = getValue(data, [
     "applicant.state",
-    "state",
-    "province"
+    "state"
   ]);
 
   const photo = validImageURL(getValue(data, [
@@ -277,7 +695,7 @@ function getApplicantCard(data) {
     "currency",
     "currencyCode",
     "applicant.localCurrency"
-  ]);
+  ], visitor.currency);
 
   const token = getValue(data, [
     "profileToken",
@@ -340,14 +758,17 @@ function getApplicantCard(data) {
     <article class="applicant-card">
       <div class="applicant-card-image">
         ${photoHTML}
-        <span class="approved-badge">APPROVED</span>
+        <span class="approved-badge">
+          <i class="fas fa-check-circle" aria-hidden="true"></i>
+          APPROVED
+        </span>
       </div>
 
       <div class="applicant-card-content">
         <h3>${escapeHTML(name)}</h3>
 
         ${location
-          ? `<p class="applicant-location">${location}</p>`
+          ? `<p class="applicant-country">${location}</p>`
           : ""}
 
         <div class="applicant-grants">
@@ -470,7 +891,7 @@ function renderApplicants(records) {
 }
 
 /* =========================================================
-   5. PUBLIC STORIES
+   10. PUBLIC STORIES
    ========================================================= */
 
 const storiesContainer = $("#publicStoriesList");
@@ -509,11 +930,13 @@ function getStoryCard(data) {
     : "";
 
   return `
-    <article class="public-story-card">
+    <article class="story-card">
       ${imageHTML}
 
-      <div class="public-story-content">
-        ${date ? `<span class="story-date">${escapeHTML(date)}</span>` : ""}
+      <div class="story-card-content">
+        ${date
+          ? `<span class="story-date">${escapeHTML(date)}</span>`
+          : ""}
 
         <h3>${escapeHTML(title)}</h3>
 
@@ -543,7 +966,7 @@ function renderStories(records) {
 }
 
 /* =========================================================
-   6. LIVE FIRESTORE HOMEPAGE CONTENT
+   11. LIVE FIRESTORE HOMEPAGE CONTENT
    ========================================================= */
 
 function showHomepageError(message) {
@@ -601,7 +1024,9 @@ function loadHomepageContent() {
       renderApplicants(applicantAnnouncements);
       renderStories(publicStories);
     },
-    () => {
+    (error) => {
+      console.error("Homepage content error:", error);
+
       showHomepageError(
         "We could not load homepage updates right now. Please refresh the page."
       );
@@ -610,7 +1035,7 @@ function loadHomepageContent() {
 }
 
 /* =========================================================
-   7. AUTOMATIC APPLICANT SLIDING
+   12. AUTOMATIC APPLICANT SLIDING
    ========================================================= */
 
 function startApplicantAutoSlide() {
@@ -652,7 +1077,7 @@ function startApplicantAutoSlide() {
 }
 
 /* =========================================================
-   8. SMOOTH PAGE LINKS
+   13. SMOOTH PAGE LINKS
    ========================================================= */
 
 function setupSmoothLinks() {
@@ -677,17 +1102,33 @@ function setupSmoothLinks() {
 }
 
 /* =========================================================
-   9. INITIALIZE PUBLIC WEBSITE
+   14. CURRENT YEAR
+   ========================================================= */
+
+function setupCurrentYear() {
+  const yearElement = $("#currentYear");
+
+  if (yearElement) {
+    yearElement.textContent = new Date().getFullYear();
+  }
+}
+
+/* =========================================================
+   15. INITIALIZE PUBLIC WEBSITE
    ========================================================= */
 
 function initializeHomepage() {
   setupNavigation();
   setupSmoothLinks();
   setupApplicantSlider();
+  setupLanguageSelector();
+  setupCurrentYear();
 
   loadHomepageContent();
 
   startApplicantAutoSlide();
+
+  detectVisitorLocation();
 }
 
 initializeHomepage();
