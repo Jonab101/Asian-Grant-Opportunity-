@@ -1,4 +1,3 @@
-
 /* ============================================================
    IAWBEG — PUBLIC APPLICANT VERIFICATION SYSTEM
    Complete Updated JavaScript
@@ -7,25 +6,21 @@
    Google Translation + Grant Currency Conversion
    Applicant Photo + Print + Share
 
+   UPDATED:
+   - Programme name field detection improved.
+   - Original GBP and converted currency appear in print/PDF.
+   - Currency values refresh before printing.
+   - Correct .hidden class handling.
+   - Verification does not wait for location or currency services.
+   - Applicant photo handling improved.
+   - Asian timezone remains independent of selected language.
+
    Firebase project: grant-df006
    PUBLIC COLLECTION: publicVerifications/{programmeId}
-
-   DEFAULT:
-   Country: Indonesia
-   Time zone: Asia/Jakarta
-   Currency: IDR
 
    SECURITY:
    Reads ONLY publicVerifications.
    Never queries the private beneficiaries collection.
-
-   IMPORTANT FIXES:
-   - Correctly removes the CSS .hidden class.
-   - Prevents endless loading when external services are slow.
-   - Preserves the verification HTML structure.
-   - Displays applicant photos correctly.
-   - Validates the public applicant record.
-   - Keeps the selected Asian timezone independent of language.
    ============================================================ */
 
 
@@ -35,8 +30,7 @@
 
 import {
   initializeApp,
-  getApps,
-  getApp
+  getApps
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 
 import {
@@ -104,328 +98,52 @@ let locationPromise = null;
    ============================================================ */
 
 const ASIAN_COUNTRIES = {
-  ID: {
-    name: "Indonesia",
-    timezone: "Asia/Jakarta",
-    currency: "IDR",
-    locale: "id-ID",
-    language: "id"
-  },
-  MY: {
-    name: "Malaysia",
-    timezone: "Asia/Kuala_Lumpur",
-    currency: "MYR",
-    locale: "ms-MY",
-    language: "ms"
-  },
-  SG: {
-    name: "Singapore",
-    timezone: "Asia/Singapore",
-    currency: "SGD",
-    locale: "en-SG",
-    language: "en"
-  },
-  PH: {
-    name: "Philippines",
-    timezone: "Asia/Manila",
-    currency: "PHP",
-    locale: "fil-PH",
-    language: "tl"
-  },
-  TH: {
-    name: "Thailand",
-    timezone: "Asia/Bangkok",
-    currency: "THB",
-    locale: "th-TH",
-    language: "th"
-  },
-  VN: {
-    name: "Vietnam",
-    timezone: "Asia/Ho_Chi_Minh",
-    currency: "VND",
-    locale: "vi-VN",
-    language: "vi"
-  },
-  KH: {
-    name: "Cambodia",
-    timezone: "Asia/Phnom_Penh",
-    currency: "KHR",
-    locale: "km-KH",
-    language: "km"
-  },
-  LA: {
-    name: "Laos",
-    timezone: "Asia/Vientiane",
-    currency: "LAK",
-    locale: "lo-LA",
-    language: "lo"
-  },
-  MM: {
-    name: "Myanmar",
-    timezone: "Asia/Yangon",
-    currency: "MMK",
-    locale: "my-MM",
-    language: "my"
-  },
-  BN: {
-    name: "Brunei",
-    timezone: "Asia/Brunei",
-    currency: "BND",
-    locale: "ms-BN",
-    language: "ms"
-  },
-  TL: {
-    name: "Timor-Leste",
-    timezone: "Asia/Dili",
-    currency: "USD",
-    locale: "en-TL",
-    language: "en"
-  },
-  JP: {
-    name: "Japan",
-    timezone: "Asia/Tokyo",
-    currency: "JPY",
-    locale: "ja-JP",
-    language: "ja"
-  },
-  KR: {
-    name: "South Korea",
-    timezone: "Asia/Seoul",
-    currency: "KRW",
-    locale: "ko-KR",
-    language: "ko"
-  },
-  CN: {
-    name: "China",
-    timezone: "Asia/Shanghai",
-    currency: "CNY",
-    locale: "zh-CN",
-    language: "zh-CN"
-  },
-  TW: {
-    name: "Taiwan",
-    timezone: "Asia/Taipei",
-    currency: "TWD",
-    locale: "zh-TW",
-    language: "zh-TW"
-  },
-  HK: {
-    name: "Hong Kong",
-    timezone: "Asia/Hong_Kong",
-    currency: "HKD",
-    locale: "zh-HK",
-    language: "zh-TW"
-  },
-  IN: {
-    name: "India",
-    timezone: "Asia/Kolkata",
-    currency: "INR",
-    locale: "en-IN",
-    language: "hi"
-  },
-  PK: {
-    name: "Pakistan",
-    timezone: "Asia/Karachi",
-    currency: "PKR",
-    locale: "ur-PK",
-    language: "ur"
-  },
-  BD: {
-    name: "Bangladesh",
-    timezone: "Asia/Dhaka",
-    currency: "BDT",
-    locale: "bn-BD",
-    language: "bn"
-  },
-  NP: {
-    name: "Nepal",
-    timezone: "Asia/Kathmandu",
-    currency: "NPR",
-    locale: "ne-NP",
-    language: "ne"
-  },
-  LK: {
-    name: "Sri Lanka",
-    timezone: "Asia/Colombo",
-    currency: "LKR",
-    locale: "si-LK",
-    language: "si"
-  },
-  MV: {
-    name: "Maldives",
-    timezone: "Indian/Maldives",
-    currency: "MVR",
-    locale: "en-MV",
-    language: "en"
-  },
-  BT: {
-    name: "Bhutan",
-    timezone: "Asia/Thimphu",
-    currency: "BTN",
-    locale: "en-BT",
-    language: "en"
-  },
-  AF: {
-    name: "Afghanistan",
-    timezone: "Asia/Kabul",
-    currency: "AFN",
-    locale: "fa-AF",
-    language: "fa"
-  },
-  IR: {
-    name: "Iran",
-    timezone: "Asia/Tehran",
-    currency: "IRR",
-    locale: "fa-IR",
-    language: "fa"
-  },
-  IQ: {
-    name: "Iraq",
-    timezone: "Asia/Baghdad",
-    currency: "IQD",
-    locale: "ar-IQ",
-    language: "ar"
-  },
-  SA: {
-    name: "Saudi Arabia",
-    timezone: "Asia/Riyadh",
-    currency: "SAR",
-    locale: "ar-SA",
-    language: "ar"
-  },
-  AE: {
-    name: "United Arab Emirates",
-    timezone: "Asia/Dubai",
-    currency: "AED",
-    locale: "ar-AE",
-    language: "ar"
-  },
-  QA: {
-    name: "Qatar",
-    timezone: "Asia/Qatar",
-    currency: "QAR",
-    locale: "ar-QA",
-    language: "ar"
-  },
-  KW: {
-    name: "Kuwait",
-    timezone: "Asia/Kuwait",
-    currency: "KWD",
-    locale: "ar-KW",
-    language: "ar"
-  },
-  BH: {
-    name: "Bahrain",
-    timezone: "Asia/Bahrain",
-    currency: "BHD",
-    locale: "ar-BH",
-    language: "ar"
-  },
-  OM: {
-    name: "Oman",
-    timezone: "Asia/Muscat",
-    currency: "OMR",
-    locale: "ar-OM",
-    language: "ar"
-  },
-  YE: {
-    name: "Yemen",
-    timezone: "Asia/Aden",
-    currency: "YER",
-    locale: "ar-YE",
-    language: "ar"
-  },
-  JO: {
-    name: "Jordan",
-    timezone: "Asia/Amman",
-    currency: "JOD",
-    locale: "ar-JO",
-    language: "ar"
-  },
-  LB: {
-    name: "Lebanon",
-    timezone: "Asia/Beirut",
-    currency: "LBP",
-    locale: "ar-LB",
-    language: "ar"
-  },
-  IL: {
-    name: "Israel",
-    timezone: "Asia/Jerusalem",
-    currency: "ILS",
-    locale: "he-IL",
-    language: "he"
-  },
-  TR: {
-    name: "Turkey",
-    timezone: "Europe/Istanbul",
-    currency: "TRY",
-    locale: "tr-TR",
-    language: "tr"
-  },
-  KZ: {
-    name: "Kazakhstan",
-    timezone: "Asia/Almaty",
-    currency: "KZT",
-    locale: "kk-KZ",
-    language: "kk"
-  },
-  UZ: {
-    name: "Uzbekistan",
-    timezone: "Asia/Tashkent",
-    currency: "UZS",
-    locale: "uz-UZ",
-    language: "uz"
-  },
-  KG: {
-    name: "Kyrgyzstan",
-    timezone: "Asia/Bishkek",
-    currency: "KGS",
-    locale: "ky-KG",
-    language: "ky"
-  },
-  TJ: {
-    name: "Tajikistan",
-    timezone: "Asia/Dushanbe",
-    currency: "TJS",
-    locale: "tg-TJ",
-    language: "tg"
-  },
-  TM: {
-    name: "Turkmenistan",
-    timezone: "Asia/Ashgabat",
-    currency: "TMT",
-    locale: "tk-TM",
-    language: "tk"
-  },
-  AZ: {
-    name: "Azerbaijan",
-    timezone: "Asia/Baku",
-    currency: "AZN",
-    locale: "az-AZ",
-    language: "az"
-  },
-  GE: {
-    name: "Georgia",
-    timezone: "Asia/Tbilisi",
-    currency: "GEL",
-    locale: "ka-GE",
-    language: "ka"
-  },
-  AM: {
-    name: "Armenia",
-    timezone: "Asia/Yerevan",
-    currency: "AMD",
-    locale: "hy-AM",
-    language: "hy"
-  },
-  PS: {
-    name: "Palestine",
-    timezone: "Asia/Gaza",
-    currency: "ILS",
-    locale: "ar-PS",
-    language: "ar"
-  }
+  ID: { name: "Indonesia", timezone: "Asia/Jakarta", currency: "IDR", locale: "id-ID", language: "id" },
+  MY: { name: "Malaysia", timezone: "Asia/Kuala_Lumpur", currency: "MYR", locale: "ms-MY", language: "ms" },
+  SG: { name: "Singapore", timezone: "Asia/Singapore", currency: "SGD", locale: "en-SG", language: "en" },
+  PH: { name: "Philippines", timezone: "Asia/Manila", currency: "PHP", locale: "fil-PH", language: "tl" },
+  TH: { name: "Thailand", timezone: "Asia/Bangkok", currency: "THB", locale: "th-TH", language: "th" },
+  VN: { name: "Vietnam", timezone: "Asia/Ho_Chi_Minh", currency: "VND", locale: "vi-VN", language: "vi" },
+  KH: { name: "Cambodia", timezone: "Asia/Phnom_Penh", currency: "KHR", locale: "km-KH", language: "km" },
+  LA: { name: "Laos", timezone: "Asia/Vientiane", currency: "LAK", locale: "lo-LA", language: "lo" },
+  MM: { name: "Myanmar", timezone: "Asia/Yangon", currency: "MMK", locale: "my-MM", language: "my" },
+  BN: { name: "Brunei", timezone: "Asia/Brunei", currency: "BND", locale: "ms-BN", language: "ms" },
+  TL: { name: "Timor-Leste", timezone: "Asia/Dili", currency: "USD", locale: "en-TL", language: "en" },
+  JP: { name: "Japan", timezone: "Asia/Tokyo", currency: "JPY", locale: "ja-JP", language: "ja" },
+  KR: { name: "South Korea", timezone: "Asia/Seoul", currency: "KRW", locale: "ko-KR", language: "ko" },
+  CN: { name: "China", timezone: "Asia/Shanghai", currency: "CNY", locale: "zh-CN", language: "zh-CN" },
+  TW: { name: "Taiwan", timezone: "Asia/Taipei", currency: "TWD", locale: "zh-TW", language: "zh-TW" },
+  HK: { name: "Hong Kong", timezone: "Asia/Hong_Kong", currency: "HKD", locale: "zh-HK", language: "zh-TW" },
+  IN: { name: "India", timezone: "Asia/Kolkata", currency: "INR", locale: "en-IN", language: "hi" },
+  PK: { name: "Pakistan", timezone: "Asia/Karachi", currency: "PKR", locale: "ur-PK", language: "ur" },
+  BD: { name: "Bangladesh", timezone: "Asia/Dhaka", currency: "BDT", locale: "bn-BD", language: "bn" },
+  NP: { name: "Nepal", timezone: "Asia/Kathmandu", currency: "NPR", locale: "ne-NP", language: "ne" },
+  LK: { name: "Sri Lanka", timezone: "Asia/Colombo", currency: "LKR", locale: "si-LK", language: "si" },
+  MV: { name: "Maldives", timezone: "Indian/Maldives", currency: "MVR", locale: "en-MV", language: "en" },
+  BT: { name: "Bhutan", timezone: "Asia/Thimphu", currency: "BTN", locale: "en-BT", language: "en" },
+  AF: { name: "Afghanistan", timezone: "Asia/Kabul", currency: "AFN", locale: "fa-AF", language: "fa" },
+  IR: { name: "Iran", timezone: "Asia/Tehran", currency: "IRR", locale: "fa-IR", language: "fa" },
+  IQ: { name: "Iraq", timezone: "Asia/Baghdad", currency: "IQD", locale: "ar-IQ", language: "ar" },
+  SA: { name: "Saudi Arabia", timezone: "Asia/Riyadh", currency: "SAR", locale: "ar-SA", language: "ar" },
+  AE: { name: "United Arab Emirates", timezone: "Asia/Dubai", currency: "AED", locale: "ar-AE", language: "ar" },
+  QA: { name: "Qatar", timezone: "Asia/Qatar", currency: "QAR", locale: "ar-QA", language: "ar" },
+  KW: { name: "Kuwait", timezone: "Asia/Kuwait", currency: "KWD", locale: "ar-KW", language: "ar" },
+  BH: { name: "Bahrain", timezone: "Asia/Bahrain", currency: "BHD", locale: "ar-BH", language: "ar" },
+  OM: { name: "Oman", timezone: "Asia/Muscat", currency: "OMR", locale: "ar-OM", language: "ar" },
+  YE: { name: "Yemen", timezone: "Asia/Aden", currency: "YER", locale: "ar-YE", language: "ar" },
+  JO: { name: "Jordan", timezone: "Asia/Amman", currency: "JOD", locale: "ar-JO", language: "ar" },
+  LB: { name: "Lebanon", timezone: "Asia/Beirut", currency: "LBP", locale: "ar-LB", language: "ar" },
+  IL: { name: "Israel", timezone: "Asia/Jerusalem", currency: "ILS", locale: "he-IL", language: "he" },
+  TR: { name: "Turkey", timezone: "Europe/Istanbul", currency: "TRY", locale: "tr-TR", language: "tr" },
+  KZ: { name: "Kazakhstan", timezone: "Asia/Almaty", currency: "KZT", locale: "kk-KZ", language: "kk" },
+  UZ: { name: "Uzbekistan", timezone: "Asia/Tashkent", currency: "UZS", locale: "uz-UZ", language: "uz" },
+  KG: { name: "Kyrgyzstan", timezone: "Asia/Bishkek", currency: "KGS", locale: "ky-KG", language: "ky" },
+  TJ: { name: "Tajikistan", timezone: "Asia/Dushanbe", currency: "TJS", locale: "tg-TJ", language: "tg" },
+  TM: { name: "Turkmenistan", timezone: "Asia/Ashgabat", currency: "TMT", locale: "tk-TM", language: "tk" },
+  AZ: { name: "Azerbaijan", timezone: "Asia/Baku", currency: "AZN", locale: "az-AZ", language: "az" },
+  GE: { name: "Georgia", timezone: "Asia/Tbilisi", currency: "GEL", locale: "ka-GE", language: "ka" },
+  AM: { name: "Armenia", timezone: "Asia/Yerevan", currency: "AMD", locale: "hy-AM", language: "hy" },
+  PS: { name: "Palestine", timezone: "Asia/Gaza", currency: "ILS", locale: "ar-PS", language: "ar" }
 };
 
 
@@ -449,7 +167,6 @@ const COUNTRY_ALIASES = {
   "east timor": "TL",
   japan: "JP",
   "south korea": "KR",
-  "korea, republic of": "KR",
   china: "CN",
   taiwan: "TW",
   "hong kong": "HK",
@@ -493,9 +210,7 @@ function normalizeCountryCode(value) {
   const input = String(value).trim();
   const upper = input.toUpperCase();
 
-  if (ASIAN_COUNTRIES[upper]) {
-    return upper;
-  }
+  if (ASIAN_COUNTRIES[upper]) return upper;
 
   return COUNTRY_ALIASES[input.toLowerCase()] ||
     DEFAULT_COUNTRY;
@@ -527,10 +242,14 @@ function applyAsianCountry(countryCode) {
 
 
 /* ============================================================
-   7. NETWORK TIMEOUT HELPER
+   7. NETWORK TIMEOUT
    ============================================================ */
 
-function fetchWithTimeout(url, options = {}, timeout = NETWORK_TIMEOUT) {
+function fetchWithTimeout(
+  url,
+  options = {},
+  timeout = NETWORK_TIMEOUT
+) {
   const controller = new AbortController();
 
   const timer = setTimeout(
@@ -574,14 +293,7 @@ async function detectVisitorLocation() {
         data.country_code || data.country
       );
 
-      const country = applyAsianCountry(code);
-
-      console.log(
-        "IAWBEG visitor country:",
-        country.name
-      );
-
-      return country;
+      return applyAsianCountry(code);
 
     } catch (error) {
       console.warn(
@@ -712,10 +424,7 @@ function createLanguageSelector() {
       document.querySelector(".language-selector-container") ||
       document.querySelector(".verification-header");
 
-    if (!container) {
-      console.warn("Language selector container not found.");
-      return null;
-    }
+    if (!container) return null;
 
     selector = document.createElement("select");
     selector.id = "verificationLanguageSelector";
@@ -728,10 +437,8 @@ function createLanguageSelector() {
 
   LANGUAGES.forEach(([code, name]) => {
     const option = document.createElement("option");
-
     option.value = code;
     option.textContent = name;
-
     selector.appendChild(option);
   });
 
@@ -757,12 +464,10 @@ function createLanguageSelector() {
         selectedLanguage
       );
     } catch (error) {
-      console.warn("Language preference could not be saved.", error);
+      console.warn("Could not save language preference.", error);
     }
 
     applyGoogleTranslation(selectedLanguage);
-
-    // Language changes formatting, not the selected timezone.
     updateVisitorTime();
     updateConvertedGrant();
   });
@@ -802,9 +507,9 @@ window.googleTranslateElementInit = function () {
   new window.google.translate.TranslateElement(
     {
       pageLanguage: "en",
-      includedLanguages: LANGUAGES
-        .map(([code]) => code)
-        .join(","),
+      includedLanguages: LANGUAGES.map(
+        ([code]) => code
+      ).join(","),
       autoDisplay: false
     },
     "google_translate_element"
@@ -830,7 +535,6 @@ function loadGoogleTranslate() {
     container = document.createElement("div");
     container.id = "google_translate_element";
     container.style.display = "none";
-
     document.body.appendChild(container);
   }
 
@@ -846,7 +550,7 @@ function loadGoogleTranslate() {
 
 
 /* ============================================================
-   12. AUTOMATIC CURRENCY SELECTOR
+   12. CURRENCY CONFIGURATION
    ============================================================ */
 
 const CURRENCY_NAMES = {
@@ -913,7 +617,6 @@ function populateCurrencySelector() {
     `${CURRENCY_NAMES[visitorCurrency] || visitorCurrency} (${visitorCurrency})`;
 
   selector.appendChild(option);
-
   selector.value = visitorCurrency;
   selector.disabled = true;
 }
@@ -1001,11 +704,7 @@ function getGrantAmountGBP(record) {
   ];
 
   for (const item of possibleAmounts) {
-    if (
-      item === null ||
-      item === undefined ||
-      item === ""
-    ) {
+    if (item === null || item === undefined || item === "") {
       continue;
     }
 
@@ -1020,6 +719,13 @@ function getGrantAmountGBP(record) {
 
   return null;
 }
+
+
+/*
+  This function updates BOTH the original and converted
+  amounts. These same HTML elements are used by the
+  normal verification page and the print/PDF page.
+*/
 
 function updateConvertedGrant() {
   if (!applicantRecord) return;
@@ -1050,6 +756,7 @@ function updateConvertedGrant() {
     return;
   }
 
+  // Original grant amount.
   if (originalElement) {
     originalElement.textContent =
       formatCurrency(amount, BASE_CURRENCY);
@@ -1070,9 +777,13 @@ function updateConvertedGrant() {
 
   const convertedAmount = amount * rate;
 
+  // Automatically converted visitor currency.
   if (convertedElement) {
     convertedElement.textContent =
       formatCurrency(convertedAmount, visitorCurrency);
+
+    convertedElement.dataset.currency = visitorCurrency;
+    convertedElement.dataset.amount = String(convertedAmount);
   }
 
   if (rateElement) {
@@ -1152,9 +863,7 @@ function formatDate(value) {
     date = new Date(value);
   }
 
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
+  if (Number.isNaN(date.getTime())) return "—";
 
   return new Intl.DateTimeFormat(
     getLocale(),
@@ -1175,10 +884,7 @@ function formatDate(value) {
 function setText(id, value) {
   const element = document.getElementById(id);
 
-  if (!element) {
-    console.warn("Missing HTML element:", id);
-    return;
-  }
+  if (!element) return;
 
   element.textContent =
     value === null ||
@@ -1188,23 +894,6 @@ function setText(id, value) {
       : String(value);
 }
 
-
-/*
-  CRITICAL VISIBILITY FIX
-
-  Your CSS contains:
-
-  .hidden {
-    display: none !important;
-  }
-
-  Therefore, changing only element.style.display
-  is not enough.
-
-  This helper removes the hidden class when showing
-  an element and adds it when hiding the element.
-*/
-
 function setDisplay(
   id,
   visible,
@@ -1212,24 +901,15 @@ function setDisplay(
 ) {
   const element = document.getElementById(id);
 
-  if (!element) {
-    console.warn("Missing HTML element:", id);
-    return;
-  }
+  if (!element) return;
 
   if (visible) {
     element.classList.remove("hidden");
-
     element.style.removeProperty("display");
-
-    element.style.setProperty(
-      "display",
-      displayValue
-    );
+    element.style.setProperty("display", displayValue);
 
   } else {
     element.classList.add("hidden");
-
     element.style.setProperty(
       "display",
       "none",
@@ -1260,15 +940,10 @@ function getApplicantPhotoUrl(record) {
     if (typeof candidate === "string") {
       const url = candidate.trim();
 
-      if (/^https?:\/\//i.test(url)) {
-        return url;
-      }
+      if (/^https?:\/\//i.test(url)) return url;
     }
 
-    if (
-      candidate &&
-      typeof candidate === "object"
-    ) {
+    if (candidate && typeof candidate === "object") {
       const nested =
         candidate.secure_url ||
         candidate.url ||
@@ -1287,23 +962,14 @@ function getApplicantPhotoUrl(record) {
 }
 
 function displayApplicantPhoto(record) {
-  const image = document.getElementById(
-    "applicantPhoto"
-  );
+  const image = document.getElementById("applicantPhoto");
 
   const placeholder = document.getElementById(
     "applicantPhotoPlaceholder"
   );
 
-  if (!image) {
-    console.error(
-      "Applicant photo HTML element was not found."
-    );
+  if (!image) return;
 
-    return;
-  }
-
-  // Start with the placeholder visible.
   image.classList.add("hidden");
   image.style.setProperty("display", "none", "important");
 
@@ -1315,17 +981,12 @@ function displayApplicantPhoto(record) {
   const photoUrl = getApplicantPhotoUrl(record);
 
   if (!photoUrl) {
-    console.warn(
-      "No valid applicant photo URL exists in this public record.",
-      record?.programmeId
-    );
-
+    console.warn("No valid applicant photo URL in public record.");
     return;
   }
 
   image.onload = () => {
     image.classList.remove("hidden");
-
     image.style.removeProperty("display");
     image.style.display = "block";
     image.style.visibility = "visible";
@@ -1342,38 +1003,24 @@ function displayApplicantPhoto(record) {
         "important"
       );
     }
-
-    console.log("Applicant photo loaded successfully.");
   };
 
   image.onerror = () => {
     image.classList.add("hidden");
-
-    image.style.setProperty(
-      "display",
-      "none",
-      "important"
-    );
+    image.style.setProperty("display", "none", "important");
 
     if (placeholder) {
       placeholder.classList.remove("hidden");
       placeholder.style.removeProperty("display");
     }
 
-    console.error(
-      "Applicant photo could not be loaded:",
-      photoUrl
-    );
+    console.error("Applicant photo could not be loaded:", photoUrl);
   };
 
   image.alt = "Applicant photograph";
-
-  // Avoid keeping an old image visible.
   image.removeAttribute("src");
-
   image.src = photoUrl;
 
-  // Handle cached images.
   if (image.complete && image.naturalWidth > 0) {
     image.onload();
   }
@@ -1385,9 +1032,7 @@ function displayApplicantPhoto(record) {
    ============================================================ */
 
 function isApplicantApproved(record) {
-  if (!record || typeof record !== "object") {
-    return false;
-  }
+  if (!record || typeof record !== "object") return false;
 
   return (
     record.approved === true &&
@@ -1417,7 +1062,67 @@ function getProgrammeId() {
 
 
 /* ============================================================
-   21. DISPLAY APPLICANT INFORMATION
+   21. PROGRAMME NAME DETECTION
+   ============================================================ */
+
+/*
+  Different admin forms may save the programme name
+  under different field names.
+
+  This function checks the common programme-name fields
+  and nested programme objects before displaying a dash.
+*/
+
+function getProgrammeName(record) {
+  const possibleNames = [
+    record?.programmeName,
+    record?.programmeTitle,
+    record?.programName,
+    record?.programTitle,
+    record?.grantProgrammeName,
+    record?.grantProgramName,
+    record?.programme,
+    record?.program,
+    record?.grantProgramme,
+    record?.grantProgram,
+    record?.fundingProgramme,
+    record?.fundingProgram,
+    record?.schemeName,
+    record?.grantName,
+    record?.projectName,
+    record?.programme_name,
+    record?.program_name,
+    record?.grant_programme,
+    record?.grant_program
+  ];
+
+  for (const item of possibleNames) {
+    if (typeof item === "string" && item.trim()) {
+      return item.trim();
+    }
+
+    if (item && typeof item === "object") {
+      const nestedName =
+        item.name ||
+        item.title ||
+        item.programmeName ||
+        item.programmeTitle;
+
+      if (
+        typeof nestedName === "string" &&
+        nestedName.trim()
+      ) {
+        return nestedName.trim();
+      }
+    }
+  }
+
+  return "";
+}
+
+
+/* ============================================================
+   22. DISPLAY APPLICANT INFORMATION
    ============================================================ */
 
 function displayApplicant(record) {
@@ -1446,17 +1151,15 @@ function displayApplicant(record) {
     currentProgrammeId
   );
 
-  setText(
-    "applicantProgramme",
-    record.programmeName ||
-    record.programme ||
-    record.grantProgramme
-  );
+  // FIX: Display the actual programme name.
+  const programmeName = getProgrammeName(record);
 
   setText(
-    "applicantApprovalStatus",
-    "APPROVED"
+    "applicantProgramme",
+    programmeName || "Programme information unavailable"
   );
+
+  setText("applicantApprovalStatus", "APPROVED");
 
   setText(
     "applicantCountry",
@@ -1486,7 +1189,6 @@ function displayApplicant(record) {
     currentProgrammeId
   );
 
-  // Update any status heading elements in the HTML.
   setText(
     "verificationStatusTitle",
     "Applicant Successfully Verified"
@@ -1504,7 +1206,7 @@ function displayApplicant(record) {
 
 
 /* ============================================================
-   22. VERIFICATION DISPLAY STATES
+   23. VERIFICATION DISPLAY STATES
    ============================================================ */
 
 function showLoading() {
@@ -1538,22 +1240,17 @@ function showNotVerified(message) {
       "verificationNotFound"
     );
 
-    // Preserve the existing message card and its HTML.
     const paragraph = container?.querySelector("p");
 
     if (paragraph) {
       paragraph.textContent = message;
-    } else if (container) {
-      console.warn(
-        "verificationErrorMessage was not found in the HTML."
-      );
     }
   }
 }
 
 
 /* ============================================================
-   23. FIRESTORE VERIFICATION
+   24. FIRESTORE VERIFICATION
    ============================================================ */
 
 async function verifyApplicant() {
@@ -1563,7 +1260,6 @@ async function verifyApplicant() {
     showNotVerified(
       "Verification ID is missing. Please check the verification link."
     );
-
     return;
   }
 
@@ -1572,12 +1268,6 @@ async function verifyApplicant() {
   let timeoutId;
 
   try {
-    console.log(
-      "Checking public applicant verification:",
-      currentProgrammeId
-    );
-
-    // This is the ONLY collection queried by this page.
     const publicReference = doc(
       db,
       "publicVerifications",
@@ -1588,11 +1278,7 @@ async function verifyApplicant() {
 
     const timeoutPromise = new Promise((_, reject) => {
       timeoutId = setTimeout(() => {
-        reject(
-          new Error(
-            "Verification request timed out."
-          )
-        );
+        reject(new Error("Verification request timed out."));
       }, FIRESTORE_TIMEOUT);
     });
 
@@ -1607,29 +1293,18 @@ async function verifyApplicant() {
       showNotVerified(
         "No public verification record was found for this applicant."
       );
-
       return;
     }
 
     const record = snapshot.data();
 
-    /*
-      Confirm that the record belongs to the requested
-      programme ID before displaying applicant details.
-    */
-
     if (
       String(record.programmeId || "").trim() !==
       currentProgrammeId
     ) {
-      console.error(
-        "Verification ID does not match the public record."
-      );
-
       showNotVerified(
         "The verification record does not match this verification link."
       );
-
       return;
     }
 
@@ -1637,14 +1312,11 @@ async function verifyApplicant() {
       showNotVerified(
         "This applicant's approval could not be verified."
       );
-
       return;
     }
 
     displayApplicant(record);
-
     showVerified();
-
     generateVerificationQR();
 
     console.log(
@@ -1653,24 +1325,17 @@ async function verifyApplicant() {
     );
 
   } catch (error) {
-    console.error(
-      "Applicant verification failed:",
-      error
-    );
+    console.error("Applicant verification failed:", error);
 
     let message =
       "Unable to load verification details. Please refresh and try again.";
 
-    if (
-      error?.code === "permission-denied"
-    ) {
+    if (error?.code === "permission-denied") {
       message =
         "Public verification access is currently unavailable. Please contact IAWBEG support.";
     }
 
-    if (
-      error?.message === "Verification request timed out."
-    ) {
+    if (error?.message === "Verification request timed out.") {
       message =
         "The verification service is taking too long to respond. Please refresh and try again.";
     }
@@ -1678,18 +1343,15 @@ async function verifyApplicant() {
     showNotVerified(message);
 
   } finally {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-    }
+    if (timeoutId) clearTimeout(timeoutId);
 
-    // Never leave the loading screen visible after completion.
     setDisplay("verificationLoading", false);
   }
 }
 
 
 /* ============================================================
-   24. QR CODE GENERATION
+   25. QR CODE GENERATION
    ============================================================ */
 
 function generateVerificationQR() {
@@ -1731,16 +1393,70 @@ function generateVerificationQR() {
 
 
 /* ============================================================
-   25. PRINT VERIFICATION
+   26. PRINT AND PDF SUPPORT
    ============================================================ */
 
-function printVerification() {
-  window.print();
+/*
+  Before the browser opens its print dialog, refresh the
+  original GBP and converted local currency values.
+
+  The print/PDF output uses the same elements:
+  - grantAmountGBP
+  - convertedGrantAmount
+  - exchangeRateInformation
+
+  This means both amounts can appear in the printed
+  verification document, provided the HTML print layout
+  includes these elements and does not hide them.
+*/
+
+function prepareVerificationForPrint() {
+  updateConvertedGrant();
+
+  const originalElement = document.getElementById(
+    "grantAmountGBP"
+  );
+
+  const convertedElement = document.getElementById(
+    "convertedGrantAmount"
+  );
+
+  const rateElement = document.getElementById(
+    "exchangeRateInformation"
+  );
+
+  [
+    originalElement,
+    convertedElement,
+    rateElement
+  ].forEach(element => {
+    if (!element) return;
+
+    element.classList.remove("hidden");
+    element.style.removeProperty("display");
+    element.style.visibility = "visible";
+  });
 }
+
+function printVerification() {
+  prepareVerificationForPrint();
+
+  // Allow the browser to update the page before printing.
+  requestAnimationFrame(() => {
+    window.print();
+  });
+}
+
+// Also refresh the currency values when the browser
+// or user chooses Print / Save as PDF.
+window.addEventListener(
+  "beforeprint",
+  prepareVerificationForPrint
+);
 
 
 /* ============================================================
-   26. SHARE VERIFICATION
+   27. SHARE VERIFICATION
    ============================================================ */
 
 async function shareVerification() {
@@ -1784,7 +1500,7 @@ async function shareVerification() {
 
 
 /* ============================================================
-   27. ACTION BUTTONS
+   28. ACTION BUTTONS
    ============================================================ */
 
 function initializeActionButtons() {
@@ -1813,7 +1529,7 @@ function initializeActionButtons() {
 
 
 /* ============================================================
-   28. INITIALIZE VERIFICATION PAGE
+   29. INITIALIZE VERIFICATION PAGE
    ============================================================ */
 
 async function initializeVerificationPage() {
@@ -1826,32 +1542,28 @@ async function initializeVerificationPage() {
   // Apply Indonesia defaults immediately.
   applyAsianCountry(DEFAULT_COUNTRY);
 
-  // Start the Asian live clock immediately.
+  // Start Asian live clock.
   startLiveClock();
 
-  // Initialize language and buttons.
+  // Initialize page controls.
   createLanguageSelector();
   initializeActionButtons();
 
-  // Load translation.
+  // Start translation.
   loadGoogleTranslate();
 
   /*
-    Run independent requests simultaneously.
-
-    Verification does not wait for exchange rates.
-    Verification does not wait for visitor location.
+    Run all independent requests simultaneously.
+    Applicant verification does not wait for currency
+    or visitor location services.
   */
 
   const locationTask = detectVisitorLocation();
   const exchangeTask = loadExchangeRates();
   const verificationTask = verifyApplicant();
 
-  // Wait for location detection, which has a timeout.
   await Promise.allSettled([locationTask]);
 
-  // Apply detected country language only when no saved
-  // language preference exists.
   if (!getSavedLanguage()) {
     selectedLanguage =
       visitorCountry?.language || "id";
@@ -1869,10 +1581,8 @@ async function initializeVerificationPage() {
 
   updateVisitorTime();
 
-  // Wait for the verification request to finish.
   await verificationTask;
 
-  // Currency conversion can finish independently.
   await Promise.allSettled([exchangeTask]);
 
   updateConvertedGrant();
@@ -1884,7 +1594,7 @@ async function initializeVerificationPage() {
 
 
 /* ============================================================
-   29. START APPLICATION
+   30. START APPLICATION
    ============================================================ */
 
 function startVerificationApplication() {
