@@ -3,6 +3,7 @@
    IAWBEG PUBLIC WEBSITE
    Firebase + Live Homepage + Mobile Menu
    Automatic Country, Language, Currency and Time Zone
+   Updated for grant-df006 Firebase project
    ========================================================= */
 
 import {
@@ -24,12 +25,12 @@ import {
    ========================================================= */
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAE45pPxu6g2wdv5loPKeReTyn5amOYAY8",
-  authDomain: "iawbeg.firebaseapp.com",
-  projectId: "iawbeg",
-  storageBucket: "iawbeg.firebasestorage.app",
-  messagingSenderId: "20944573985",
-  appId: "1:20944573985:web:bae17ff67abe6281d17560"
+  apiKey: "AIzaSyBzw7cxSITD3zVnI4oU6SiXTe_NHPJHpMY",
+  authDomain: "grant-df006.firebaseapp.com",
+  projectId: "grant-df006",
+  storageBucket: "grant-df006.firebasestorage.app",
+  messagingSenderId: "872639196824",
+  appId: "1:872639196824:web:4ede52df00a34ccad72aed"
 };
 
 const app = getApps().length
@@ -52,17 +53,8 @@ const visitor = {
 };
 
 const LANGUAGE_OPTIONS = [
-  "en",
-  "fr",
-  "zh",
-  "ja",
-  "ko",
-  "th",
-  "fil",
-  "id",
-  "es",
-  "de",
-  "hi"
+  "en", "fr", "zh", "ja", "ko",
+  "th", "fil", "id", "es", "de", "hi"
 ];
 
 const COUNTRY_SETTINGS = {
@@ -199,6 +191,24 @@ function safeLink(value) {
   return "";
 }
 
+function getDateObject(value) {
+  if (!value) return null;
+
+  if (typeof value.toDate === "function") {
+    return value.toDate();
+  }
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function getTimestamp(value) {
+  const date = getDateObject(value);
+
+  return date ? date.getTime() : 0;
+}
+
 /* =========================================================
    4. MONEY FORMATTING
    ========================================================= */
@@ -247,17 +257,9 @@ function formatLocalMoney(value, currency) {
    ========================================================= */
 
 function formatDate(value) {
-  if (!value) return "";
+  const date = getDateObject(value);
 
-  let date = value;
-
-  if (typeof value.toDate === "function") {
-    date = value.toDate();
-  } else {
-    date = new Date(value);
-  }
-
-  if (Number.isNaN(date.getTime())) return "";
+  if (!date) return "";
 
   try {
     return new Intl.DateTimeFormat(undefined, {
@@ -272,9 +274,9 @@ function formatDate(value) {
 }
 
 function formatTime(value) {
-  const date = new Date(value);
+  const date = getDateObject(value);
 
-  if (Number.isNaN(date.getTime())) return "";
+  if (!date) return "";
 
   try {
     return new Intl.DateTimeFormat(undefined, {
@@ -297,7 +299,6 @@ function prepareTranslationElement() {
   const element = document.createElement("div");
 
   element.id = "google_translate_element";
-
   element.style.position = "absolute";
   element.style.width = "1px";
   element.style.height = "1px";
@@ -316,7 +317,10 @@ function loadGoogleTranslate() {
   googleTranslateScriptLoading = true;
 
   window.googleTranslateElementInit = function () {
-    if (!window.google || !window.google.translate) return;
+    if (!window.google || !window.google.translate) {
+      googleTranslateScriptLoading = false;
+      return;
+    }
 
     new window.google.translate.TranslateElement(
       {
@@ -370,8 +374,10 @@ function applyGoogleLanguage(language) {
     document.cookie =
       `googtrans=${cookieValue};path=/;domain=${window.location.hostname};max-age=31536000;SameSite=Lax`;
   } catch {
-    // Translation can still work through the Google selector.
+    // Continue without cookies.
   }
+
+  updateLanguageSelector(language);
 
   if (!googleTranslateReady) {
     loadGoogleTranslate();
@@ -393,8 +399,6 @@ function applyGoogleLanguage(language) {
       }
     }, 1000);
   }
-
-  updateLanguageSelector(language);
 }
 
 function updateLanguageSelector(language) {
@@ -402,7 +406,11 @@ function updateLanguageSelector(language) {
 
   if (!selector) return;
 
-  if (Array.from(selector.options).some((option) => option.value === language)) {
+  if (
+    Array.from(selector.options).some(
+      (option) => option.value === language
+    )
+  ) {
     selector.value = language;
   }
 }
@@ -418,7 +426,10 @@ function setupLanguageSelector() {
     if (!LANGUAGE_OPTIONS.includes(selectedLanguage)) return;
 
     try {
-      localStorage.setItem("iawbeg_preferred_language", selectedLanguage);
+      localStorage.setItem(
+        "iawbeg_preferred_language",
+        selectedLanguage
+      );
     } catch {
       // Continue without saved preference.
     }
@@ -446,7 +457,9 @@ function getBrowserLanguage() {
 
 function getSavedLanguage() {
   try {
-    const saved = localStorage.getItem("iawbeg_preferred_language");
+    const saved = localStorage.getItem(
+      "iawbeg_preferred_language"
+    );
 
     if (LANGUAGE_OPTIONS.includes(saved)) {
       return saved;
@@ -459,7 +472,9 @@ function getSavedLanguage() {
 }
 
 function setVisitorLocation(data) {
-  const countryCode = String(data.country_code || "").toUpperCase();
+  const countryCode = String(
+    data.country_code || ""
+  ).toUpperCase();
 
   const settings = COUNTRY_SETTINGS[countryCode] || {
     language: getBrowserLanguage(),
@@ -468,7 +483,10 @@ function setVisitorLocation(data) {
 
   visitor.country = data.country || "";
   visitor.countryCode = countryCode;
-  visitor.currency = data.currency?.code || settings.currency;
+
+  visitor.currency =
+    data.currency?.code || settings.currency;
+
   visitor.timeZone =
     data.timezone?.id ||
     Intl.DateTimeFormat().resolvedOptions().timeZone ||
@@ -489,10 +507,12 @@ function setVisitorLocation(data) {
     applyGoogleLanguage(visitor.language);
   }
 
-  document.documentElement.setAttribute("lang", visitor.language);
+  document.documentElement.setAttribute(
+    "lang",
+    visitor.language
+  );
 
   document.documentElement.dataset.country = countryCode;
-
   document.documentElement.dataset.timezone = visitor.timeZone;
 }
 
@@ -523,14 +543,19 @@ async function detectVisitorLocation() {
     setVisitorLocation(data);
 
   } catch (error) {
-    console.warn("Automatic location detection unavailable:", error);
+    console.warn(
+      "Automatic location detection unavailable:",
+      error
+    );
 
-    visitor.language = savedLanguage || getBrowserLanguage();
+    visitor.language =
+      savedLanguage || getBrowserLanguage();
 
     updateLanguageSelector(visitor.language);
 
     visitor.timeZone =
-      Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      Intl.DateTimeFormat().resolvedOptions().timeZone ||
+      "UTC";
 
     if (!translationInitialized) {
       translationInitialized = true;
@@ -560,12 +585,19 @@ function setupNavigation() {
   if (!menuButton || !navigation) return;
 
   menuButton.setAttribute("aria-expanded", "false");
-  menuButton.setAttribute("aria-controls", navigation.id || "mainNavigation");
+
+  menuButton.setAttribute(
+    "aria-controls",
+    navigation.id || "mainNavigation"
+  );
 
   menuButton.addEventListener("click", () => {
     const isOpen = navigation.classList.toggle("active");
 
-    menuButton.setAttribute("aria-expanded", String(isOpen));
+    menuButton.setAttribute(
+      "aria-expanded",
+      String(isOpen)
+    );
 
     menuButton.setAttribute(
       "aria-label",
@@ -582,7 +614,10 @@ function setupNavigation() {
       navigation.classList.remove("active");
 
       menuButton.setAttribute("aria-expanded", "false");
-      menuButton.setAttribute("aria-label", "Open navigation menu");
+      menuButton.setAttribute(
+        "aria-label",
+        "Open navigation menu"
+      );
 
       menuButton.innerHTML =
         '<i class="fas fa-bars" aria-hidden="true"></i>';
@@ -597,7 +632,10 @@ function setupNavigation() {
       navigation.classList.remove("active");
 
       menuButton.setAttribute("aria-expanded", "false");
-      menuButton.setAttribute("aria-label", "Open navigation menu");
+      menuButton.setAttribute(
+        "aria-label",
+        "Open navigation menu"
+      );
 
       menuButton.innerHTML =
         '<i class="fas fa-bars" aria-hidden="true"></i>';
@@ -621,27 +659,50 @@ const applicantsDots = $("#applicantsDots");
 
 let applicantRefreshTimer = null;
 
-function isApplicantAnnouncement(data) {
-  const type = String(data.type || data.category || "").toLowerCase();
+/*
+   Admin homepage announcements use:
+   type: "homepage"
 
-  return (
+   Other recognised applicant records are supported
+   for compatibility with older published records.
+*/
+
+function isApplicantAnnouncement(data) {
+  const type = String(
+    data.type || data.category || ""
+  ).toLowerCase();
+
+  if (type === "homepage") return true;
+
+  if (
     type.includes("applicant") ||
-    type.includes("beneficiar") ||
-    Boolean(
-      getValue(data, [
-        "programmeId",
-        "applicantName",
-        "fullName",
-        "applicant.fullName",
-        "profileToken",
-        "verificationToken"
-      ])
-    )
+    type.includes("beneficiar")
+  ) {
+    return true;
+  }
+
+  return Boolean(
+    getValue(data, [
+      "programmeId",
+      "applicantName",
+      "beneficiaryName",
+      "fullName",
+      "applicant.fullName",
+      "profileToken",
+      "verificationToken"
+    ])
   );
 }
 
+/* =========================================================
+   10. BUILD APPROVED APPLICANT CARD
+   ========================================================= */
+
 function getApplicantCard(data) {
+
+  // Correct fields from the administration software.
   const name = getValue(data, [
+    "beneficiaryName",
     "applicant.fullName",
     "fullName",
     "applicantName",
@@ -649,29 +710,33 @@ function getApplicantCard(data) {
   ], "Approved Applicant");
 
   const country = getValue(data, [
-    "applicant.country",
-    "country"
+    "country",
+    "applicant.country"
   ]);
 
   const state = getValue(data, [
-    "applicant.state",
-    "state"
+    "stateProvince",
+    "state",
+    "province",
+    "applicant.state"
   ]);
 
-  const photo = validImageURL(getValue(data, [
-    "applicant.photoURL",
-    "photoURL",
-    "photoUrl",
-    "imageURL",
-    "imageUrl",
-    "photo"
-  ]));
+  const photo = validImageURL(
+    getValue(data, [
+      "photo",
+      "applicant.photoURL",
+      "photoURL",
+      "photoUrl",
+      "imageURL",
+      "imageUrl"
+    ])
+  );
 
   const encouragement = getValue(data, [
+    "description",
     "encouragement",
     "wordsOfEncouragement",
     "message",
-    "description",
     "applicant.encouragement"
   ]);
 
@@ -683,7 +748,9 @@ function getApplicantCard(data) {
     "applicant.grantAmountGBP"
   ]);
 
+  // Correct admin field: localGrantAmount.
   const localAmount = getValue(data, [
+    "localGrantAmount",
     "localAmount",
     "grantAmountLocal",
     "convertedAmount",
@@ -697,6 +764,10 @@ function getApplicantCard(data) {
     "applicant.localCurrency"
   ], visitor.currency);
 
+  const programmeId = getValue(data, [
+    "programmeId"
+  ]);
+
   const token = getValue(data, [
     "profileToken",
     "verificationToken",
@@ -706,17 +777,31 @@ function getApplicantCard(data) {
     "applicant.profileToken"
   ]);
 
-  const suppliedVerificationURL = safeLink(getValue(data, [
-    "verificationUrl",
-    "verifyUrl",
-    "profileUrl"
-  ]));
+  const suppliedVerificationURL = safeLink(
+    getValue(data, [
+      "verificationUrl",
+      "verifyUrl",
+      "profileUrl"
+    ])
+  );
 
   let verificationURL = suppliedVerificationURL;
 
+  /*
+     The admin software uses programmeId.
+     The public verification page uses:
+     verification.html?id=PROGRAMME_ID
+  */
+
+  if (!verificationURL && programmeId) {
+    verificationURL =
+      `${window.location.origin}/verification.html?id=${encodeURIComponent(programmeId)}`;
+  }
+
+  // Compatibility for older token-based records.
   if (!verificationURL && token) {
     verificationURL =
-      `${window.location.origin}/verify.html?id=${encodeURIComponent(token)}`;
+      `${window.location.origin}/verification.html?id=${encodeURIComponent(token)}`;
   }
 
   const location = [state, country]
@@ -725,68 +810,101 @@ function getApplicantCard(data) {
     .join(", ");
 
   const grantGBP = gbpAmount !== ""
-    ? `<div class="applicant-grant">
-         <strong>${escapeHTML(formatGBP(gbpAmount))}</strong>
-         <span>Original grant amount</span>
-       </div>`
+    ? `
+      <div class="applicant-grant">
+        <strong>${escapeHTML(formatGBP(gbpAmount))}</strong>
+        <span>Original grant amount</span>
+      </div>
+    `
     : "";
 
   const grantLocal = localAmount !== ""
-    ? `<div class="applicant-grant">
-         <strong>${escapeHTML(formatLocalMoney(localAmount, currency))}</strong>
-         <span>Local currency equivalent</span>
-       </div>`
+    ? `
+      <div class="applicant-grant">
+        <strong>${escapeHTML(
+          formatLocalMoney(localAmount, currency)
+        )}</strong>
+        <span>Local currency equivalent</span>
+      </div>
+    `
     : "";
 
   const photoHTML = photo
-    ? `<img src="${escapeHTML(photo)}"
-            alt="${escapeHTML(name)}"
-            class="applicant-photo"
-            loading="lazy">`
-    : `<div class="applicant-photo applicant-photo-placeholder">
-         <span>IAWBEG</span>
-       </div>`;
+    ? `
+      <img
+        src="${escapeHTML(photo)}"
+        alt="${escapeHTML(name)}"
+        class="applicant-photo"
+        loading="lazy"
+      >
+    `
+    : `
+      <div class="applicant-photo applicant-photo-placeholder">
+        <span>IAWBEG</span>
+      </div>
+    `;
 
   const viewLink = verificationURL
-    ? `<a class="applicant-verify-link"
-          href="${escapeHTML(verificationURL)}">
-          View approved status
-       </a>`
+    ? `
+      <a
+        class="applicant-verify-link"
+        href="${escapeHTML(verificationURL)}"
+      >
+        View approved status
+      </a>
+    `
     : "";
 
   return `
     <article class="applicant-card">
+
       <div class="applicant-card-image">
+
         ${photoHTML}
+
         <span class="approved-badge">
           <i class="fas fa-check-circle" aria-hidden="true"></i>
           APPROVED
         </span>
+
       </div>
 
       <div class="applicant-card-content">
+
         <h3>${escapeHTML(name)}</h3>
 
-        ${location
-          ? `<p class="applicant-country">${location}</p>`
-          : ""}
+        ${
+          location
+            ? `<p class="applicant-country">${location}</p>`
+            : ""
+        }
 
         <div class="applicant-grants">
           ${grantGBP}
           ${grantLocal}
         </div>
 
-        ${encouragement
-          ? `<p class="applicant-message">
-               ${escapeHTML(encouragement)}
-             </p>`
-          : ""}
+        ${
+          encouragement
+            ? `
+              <p class="applicant-message">
+                ${escapeHTML(encouragement)}
+              </p>
+            `
+            : ""
+        }
 
         ${viewLink}
+
       </div>
+
     </article>
   `;
 }
+
+/* =========================================================
+   11. APPLICANT SLIDER DOTS
+   ========================================================= */
 
 function updateApplicantDots() {
   if (!applicantsDots || !applicantsContainer) return;
@@ -825,6 +943,10 @@ function updateApplicantDots() {
   });
 }
 
+/* =========================================================
+   12. APPLICANT SLIDER CONTROLS
+   ========================================================= */
+
 function setupApplicantSlider() {
   const previous = $("#applicantsPrev");
   const next = $("#applicantsNext");
@@ -858,16 +980,33 @@ function setupApplicantSlider() {
 
     if (!cards.length) return;
 
+    const cardWidth =
+      cards[0].getBoundingClientRect().width;
+
+    const styles = window.getComputedStyle(applicantsContainer);
+
+    const gap =
+      parseFloat(styles.columnGap || styles.gap) || 20;
+
     const currentIndex = Math.round(
       applicantsContainer.scrollLeft /
-      Math.max(cards[0].offsetWidth + 20, 1)
+      Math.max(cardWidth + gap, 1)
     );
 
-    applicantsDots.querySelectorAll(".applicant-dot").forEach((dot, index) => {
-      dot.classList.toggle("active", index === currentIndex);
-    });
+    applicantsDots.querySelectorAll(".applicant-dot").forEach(
+      (dot, index) => {
+        dot.classList.toggle(
+          "active",
+          index === currentIndex
+        );
+      }
+    );
   });
 }
+
+/* =========================================================
+   13. RENDER APPROVED APPLICANTS
+   ========================================================= */
 
 function renderApplicants(records) {
   if (!applicantsContainer) return;
@@ -879,7 +1018,10 @@ function renderApplicants(records) {
       </div>
     `;
 
-    if (applicantsDots) applicantsDots.innerHTML = "";
+    if (applicantsDots) {
+      applicantsDots.innerHTML = "";
+    }
+
     return;
   }
 
@@ -891,7 +1033,7 @@ function renderApplicants(records) {
 }
 
 /* =========================================================
-   10. PUBLIC STORIES
+   14. PUBLIC STORIES
    ========================================================= */
 
 const storiesContainer = $("#publicStoriesList");
@@ -909,44 +1051,66 @@ function getStoryCard(data) {
     "story"
   ]);
 
-  const image = validImageURL(getValue(data, [
-    "imageURL",
-    "imageUrl",
-    "photoURL",
-    "photoUrl",
-    "image"
-  ]));
+  const image = validImageURL(
+    getValue(data, [
+      "imageURL",
+      "imageUrl",
+      "photoURL",
+      "photoUrl",
+      "image",
+      "photo"
+    ])
+  );
 
-  const date = formatDate(getValue(data, [
-    "createdAt",
-    "publishedAt",
-    "date"
-  ]));
+  const date = formatDate(
+    getValue(data, [
+      "createdAt",
+      "publishedAt",
+      "updatedAt",
+      "date"
+    ])
+  );
 
   const imageHTML = image
-    ? `<img src="${escapeHTML(image)}"
-            alt="${escapeHTML(title)}"
-            loading="lazy">`
+    ? `
+      <img
+        src="${escapeHTML(image)}"
+        alt="${escapeHTML(title)}"
+        loading="lazy"
+      >
+    `
     : "";
 
   return `
     <article class="story-card">
+
       ${imageHTML}
 
       <div class="story-card-content">
-        ${date
-          ? `<span class="story-date">${escapeHTML(date)}</span>`
-          : ""}
+
+        ${
+          date
+            ? `<span class="story-date">${escapeHTML(date)}</span>`
+            : ""
+        }
 
         <h3>${escapeHTML(title)}</h3>
 
-        ${description
-          ? `<p>${escapeHTML(description)}</p>`
-          : ""}
+        ${
+          description
+            ? `<p>${escapeHTML(description)}</p>`
+            : ""
+        }
+
       </div>
+
     </article>
   `;
 }
+
+/* =========================================================
+   15. RENDER PUBLIC STORIES
+   ========================================================= */
 
 function renderStories(records) {
   if (!storiesContainer) return;
@@ -957,6 +1121,7 @@ function renderStories(records) {
         <p>New IAWBEG stories and updates will appear here.</p>
       </div>
     `;
+
     return;
   }
 
@@ -966,7 +1131,7 @@ function renderStories(records) {
 }
 
 /* =========================================================
-   11. LIVE FIRESTORE HOMEPAGE CONTENT
+   16. HOMEPAGE ERROR DISPLAY
    ========================================================= */
 
 function showHomepageError(message) {
@@ -984,48 +1149,82 @@ function showHomepageError(message) {
   });
 }
 
+/* =========================================================
+   17. LIVE FIRESTORE HOMEPAGE CONTENT
+   ========================================================= */
+
+let homepageUnsubscribe = null;
+
 function loadHomepageContent() {
+
+  /*
+     Read only published public announcements.
+
+     Admin software writes to:
+     grant-df006 / publicStories
+
+     Public Firestore rules must allow reading documents
+     where published == true.
+  */
+
   const publicStoriesQuery = query(
     collection(db, "publicStories"),
     where("published", "==", true)
   );
 
-  onSnapshot(
+  if (homepageUnsubscribe) {
+    homepageUnsubscribe();
+  }
+
+  homepageUnsubscribe = onSnapshot(
     publicStoriesQuery,
+
     (snapshot) => {
+
       const records = snapshot.docs.map((document) => ({
         id: document.id,
         ...document.data()
       }));
 
+      // Newest announcements appear first.
       records.sort((a, b) => {
-        const dateA = getValue(a, ["publishedAt", "createdAt"]);
-        const dateB = getValue(b, ["publishedAt", "createdAt"]);
+        const dateA = getValue(a, [
+          "publishedAt",
+          "updatedAt",
+          "createdAt",
+          "date"
+        ]);
 
-        const timeA = dateA?.toMillis
-          ? dateA.toMillis()
-          : new Date(dateA || 0).getTime();
+        const dateB = getValue(b, [
+          "publishedAt",
+          "updatedAt",
+          "createdAt",
+          "date"
+        ]);
 
-        const timeB = dateB?.toMillis
-          ? dateB.toMillis()
-          : new Date(dateB || 0).getTime();
-
-        return timeB - timeA;
+        return getTimestamp(dateB) - getTimestamp(dateA);
       });
 
+      // Admin homepage announcements.
       const applicantAnnouncements = records.filter(
-        isApplicantAnnouncement
+        (record) => isApplicantAnnouncement(record)
       );
 
+      // Ordinary public stories and updates.
       const publicStories = records.filter(
         (record) => !isApplicantAnnouncement(record)
       );
 
       renderApplicants(applicantAnnouncements);
       renderStories(publicStories);
+
     },
+
     (error) => {
-      console.error("Homepage content error:", error);
+      console.error(
+        "Homepage Firestore content error:",
+        error
+      );
 
       showHomepageError(
         "We could not load homepage updates right now. Please refresh the page."
@@ -1035,7 +1234,7 @@ function loadHomepageContent() {
 }
 
 /* =========================================================
-   12. AUTOMATIC APPLICANT SLIDING
+   18. AUTOMATIC APPLICANT SLIDING
    ========================================================= */
 
 function startApplicantAutoSlide() {
@@ -1046,7 +1245,10 @@ function startApplicantAutoSlide() {
   }
 
   applicantRefreshTimer = setInterval(() => {
-    const cards = applicantsContainer.querySelectorAll(".applicant-card");
+
+    const cards = applicantsContainer.querySelectorAll(
+      ".applicant-card"
+    );
 
     if (cards.length < 2) return;
 
@@ -1073,21 +1275,30 @@ function startApplicantAutoSlide() {
         behavior: "smooth"
       });
     }
+
   }, 5000);
 }
 
 /* =========================================================
-   13. SMOOTH PAGE LINKS
+   19. SMOOTH PAGE LINKS
    ========================================================= */
 
 function setupSmoothLinks() {
   document.querySelectorAll('a[href^="#"]').forEach((link) => {
+
     link.addEventListener("click", (event) => {
+
       const targetID = link.getAttribute("href");
 
       if (!targetID || targetID === "#") return;
 
-      const target = document.querySelector(targetID);
+      let target;
+
+      try {
+        target = document.querySelector(targetID);
+      } catch {
+        return;
+      }
 
       if (!target) return;
 
@@ -1097,12 +1308,14 @@ function setupSmoothLinks() {
         behavior: "smooth",
         block: "start"
       });
+
     });
+
   });
 }
 
 /* =========================================================
-   14. CURRENT YEAR
+   20. CURRENT YEAR
    ========================================================= */
 
 function setupCurrentYear() {
@@ -1114,21 +1327,31 @@ function setupCurrentYear() {
 }
 
 /* =========================================================
-   15. INITIALIZE PUBLIC WEBSITE
+   21. INITIALIZE PUBLIC WEBSITE
    ========================================================= */
 
 function initializeHomepage() {
+
   setupNavigation();
+
   setupSmoothLinks();
+
   setupApplicantSlider();
+
   setupLanguageSelector();
+
   setupCurrentYear();
 
+  // Live Firebase homepage updates.
   loadHomepageContent();
 
+  // Automatic applicant slider.
   startApplicantAutoSlide();
 
+  // Visitor location and language.
   detectVisitorLocation();
+
 }
 
+// Start the website.
 initializeHomepage();
