@@ -1,14 +1,12 @@
 
 /* ============================================================
    IAWBEG — PUBLIC APPLICANT VERIFICATION SYSTEM
-   Complete Verification JavaScript
    Firebase + Firestore + QR Verification
    Asian Languages + Google Translation
    Automatic Country + Currency + Time Zone
    Grant Conversion + Print + Share
 
-   IMPORTANT:
-   Public applicant records are read from:
+   PUBLIC RECORDS:
    publicVerifications/{programmeId}
 
    Private beneficiary records are never publicly queried.
@@ -59,7 +57,6 @@ const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
 let applicantRecord = null;
-
 let exchangeRates = {};
 
 let visitorCountry = "";
@@ -68,20 +65,14 @@ let visitorCurrency = "GBP";
 
 let selectedCurrency = "GBP";
 
-let googleTranslateReady = false;
-
 
 // ============================================================
-// 4. ASIAN LANGUAGE LIBRARY
+// 4. SUPPORTED LANGUAGES
 // ============================================================
-
-// Google Translate language codes are used here.
-// Filipino uses "tl", not "fil".
 
 const SUPPORTED_LANGUAGES = [
   { code: "en", name: "English" },
 
-  // Southeast Asia
   { code: "id", name: "Indonesian" },
   { code: "ms", name: "Malay (Malaysia)" },
   { code: "tl", name: "Filipino" },
@@ -91,14 +82,12 @@ const SUPPORTED_LANGUAGES = [
   { code: "lo", name: "Lao" },
   { code: "my", name: "Burmese (Myanmar)" },
 
-  // East Asia
   { code: "ja", name: "Japanese" },
   { code: "ko", name: "Korean" },
   { code: "zh-CN", name: "Chinese (Simplified)" },
   { code: "zh-TW", name: "Chinese (Traditional)" },
   { code: "mn", name: "Mongolian" },
 
-  // South Asia
   { code: "hi", name: "Hindi" },
   { code: "bn", name: "Bengali" },
   { code: "ur", name: "Urdu" },
@@ -112,14 +101,12 @@ const SUPPORTED_LANGUAGES = [
   { code: "ne", name: "Nepali" },
   { code: "si", name: "Sinhala" },
 
-  // Central Asia
   { code: "uz", name: "Uzbek" },
   { code: "kk", name: "Kazakh" },
   { code: "ky", name: "Kyrgyz" },
   { code: "tg", name: "Tajik" },
   { code: "tk", name: "Turkmen" },
 
-  // West Asia
   { code: "az", name: "Azerbaijani" },
   { code: "tr", name: "Turkish" },
   { code: "fa", name: "Persian" },
@@ -130,7 +117,7 @@ const SUPPORTED_LANGUAGES = [
 
 
 // ============================================================
-// 5. AUTOMATIC COUNTRY LANGUAGE DETECTION
+// 5. COUNTRY LANGUAGE DATABASE
 // ============================================================
 
 const COUNTRY_LANGUAGE = {
@@ -303,7 +290,7 @@ function formatDate(value) {
 
   let date;
 
-  if (value && typeof value.toDate === "function") {
+  if (typeof value.toDate === "function") {
     date = value.toDate();
   } else {
     date = new Date(value);
@@ -353,28 +340,48 @@ function showLoading() {
   showElement("verificationLoading");
 
   hideElement("verificationNotFound");
-  hideElement("verificationErrorMessage");
   hideElement("verificationResult");
 }
 
-function showNotFound() {
+function showNotFound(message) {
   hideElement("verificationLoading");
   hideElement("verificationResult");
-  hideElement("verificationErrorMessage");
 
+  // Keep the message paragraph visible.
   showElement("verificationNotFound");
+
+  const heading = $("verificationNotFound")
+    ?.querySelector("h2");
+
+  if (heading) {
+    heading.textContent = "Record Not Found";
+  }
+
+  setText(
+    "verificationErrorMessage",
+    message ||
+    "We could not locate an official applicant record associated with this verification link."
+  );
 }
 
 function showError(message) {
   hideElement("verificationLoading");
   hideElement("verificationResult");
-  hideElement("verificationNotFound");
 
-  showElement("verificationErrorMessage");
+  // Display the message inside the visible parent.
+  showElement("verificationNotFound");
+
+  const heading = $("verificationNotFound")
+    ?.querySelector("h2");
+
+  if (heading) {
+    heading.textContent = "Verification Temporarily Unavailable";
+  }
 
   setText(
     "verificationErrorMessage",
-    message
+    message ||
+    "Unable to connect to the verification service. Please try again."
   );
 }
 
@@ -420,7 +427,7 @@ async function detectVisitorLocation() {
     visitorCurrency = "GBP";
   }
 
-  if (!visitorCurrency) {
+  if (!CURRENCY_NAMES[visitorCurrency]) {
     visitorCurrency = "GBP";
   }
 
@@ -461,9 +468,13 @@ function updateVisitorTime() {
 // ============================================================
 
 function getSavedLanguage() {
-  return localStorage.getItem(
-    "iawbeg_preferred_language"
-  );
+  try {
+    return localStorage.getItem(
+      "iawbeg_preferred_language"
+    );
+  } catch {
+    return null;
+  }
 }
 
 function getAutomaticLanguage() {
@@ -528,15 +539,17 @@ function setTranslateCookie(language) {
     ? ""
     : `/en/${language}`;
 
+  const maxAge = language === "en"
+    ? 0
+    : 31536000;
+
   const secure = location.protocol === "https:"
     ? "; Secure"
     : "";
 
   document.cookie =
-    `googtrans=${value}; path=/; max-age=${language === "en" ? 0 : 31536000}; SameSite=Lax${secure}`;
+    `googtrans=${value}; path=/; max-age=${maxAge}; SameSite=Lax${secure}`;
 
-  // Also set the cookie for the current hostname's
-  // parent domain where possible.
   const hostname = location.hostname;
 
   if (
@@ -550,7 +563,7 @@ function setTranslateCookie(language) {
       parts.slice(-2).join(".");
 
     document.cookie =
-      `googtrans=${value}; path=/; domain=${parentDomain}; max-age=${language === "en" ? 0 : 31536000}; SameSite=Lax${secure}`;
+      `googtrans=${value}; path=/; domain=${parentDomain}; max-age=${maxAge}; SameSite=Lax${secure}`;
   }
 }
 
@@ -574,20 +587,39 @@ function applyAutomaticLanguage() {
   if (currentCookie !== expectedCookie) {
     setTranslateCookie(language);
 
-    // Reload only when the translation preference
-    // actually changes.
-    if (sessionStorage.getItem("iawbeg_language_reload") !== language) {
-      sessionStorage.setItem(
-        "iawbeg_language_reload",
-        language
-      );
+    let reloadAlreadyAttempted = false;
+
+    try {
+      reloadAlreadyAttempted =
+        sessionStorage.getItem(
+          "iawbeg_language_reload"
+        ) === language;
+    } catch {
+      reloadAlreadyAttempted = true;
+    }
+
+    if (!reloadAlreadyAttempted) {
+      try {
+        sessionStorage.setItem(
+          "iawbeg_language_reload",
+          language
+        );
+      } catch {
+        // Continue without session storage.
+      }
 
       window.location.reload();
       return;
     }
   }
 
-  sessionStorage.removeItem("iawbeg_language_reload");
+  try {
+    sessionStorage.removeItem(
+      "iawbeg_language_reload"
+    );
+  } catch {
+    // Session storage may be unavailable.
+  }
 
   if (language !== "en") {
     translatePage(language);
@@ -638,7 +670,6 @@ function createLanguageSelector() {
     const option = document.createElement("option");
 
     option.value = language.code;
-
     option.textContent = language.name;
 
     selector.appendChild(option);
@@ -649,15 +680,20 @@ function createLanguageSelector() {
   selector.addEventListener("change", () => {
     const language = selector.value;
 
-    localStorage.setItem(
-      "iawbeg_preferred_language",
-      language
-    );
+    try {
+      localStorage.setItem(
+        "iawbeg_preferred_language",
+        language
+      );
+    } catch (error) {
+      console.warn(
+        "Language preference could not be saved:",
+        error
+      );
+    }
 
     setTranslateCookie(language);
 
-    // The translation widget reads its language
-    // preference when the page loads.
     window.location.reload();
   });
 
@@ -692,11 +728,8 @@ window.googleTranslateElementInit = function () {
 
         autoDisplay: false
       },
-
       "google_translate_element"
     );
-
-    googleTranslateReady = true;
 
     setTimeout(() => {
       const language = getPreferredLanguage();
@@ -720,7 +753,6 @@ function loadGoogleTranslate() {
       document.createElement("div");
 
     container.id = "google_translate_element";
-
     container.style.display = "none";
 
     document.body.appendChild(container);
@@ -805,9 +837,7 @@ function populateCurrencySelector() {
         document.createElement("option");
 
       option.value = code;
-
-      option.textContent =
-        `${code} — ${name}`;
+      option.textContent = `${code} — ${name}`;
 
       selector.appendChild(option);
     }
@@ -822,9 +852,11 @@ function populateCurrencySelector() {
 
   selector.onchange = () => {
     selectedCurrency = selector.value;
-
     updateConvertedGrant();
   };
+
+  // Refresh conversion after automatic currency detection.
+  updateConvertedGrant();
 }
 
 
@@ -964,10 +996,6 @@ function displayApplicantPhoto(photo) {
     typeof photo === "string" &&
     /^https:\/\//i.test(photo)
   ) {
-    image.src = photo;
-
-    image.alt = "Applicant photograph";
-
     image.onload = () => {
       image.style.display = "block";
 
@@ -984,9 +1012,12 @@ function displayApplicantPhoto(photo) {
       }
     };
 
+    image.src = photo;
+
+    image.alt = "Applicant photograph";
+
   } else {
     image.removeAttribute("src");
-
     image.style.display = "none";
 
     if (placeholder) {
@@ -1069,10 +1100,7 @@ function displayApplicant(record) {
   updateConvertedGrant();
 
   hideElement("verificationLoading");
-
   hideElement("verificationNotFound");
-
-  hideElement("verificationErrorMessage");
 
   showElement("verificationResult");
 }
@@ -1088,7 +1116,10 @@ async function verifyApplicant() {
   const programmeId = getProgrammeId();
 
   if (!programmeId) {
-    showNotFound();
+    showNotFound(
+      "No verification reference was provided. Please use the complete official verification link."
+    );
+
     return;
   }
 
@@ -1102,7 +1133,10 @@ async function verifyApplicant() {
     const snapshot = await getDoc(reference);
 
     if (!snapshot.exists()) {
-      showNotFound();
+      showNotFound(
+        "We could not locate an official applicant record associated with this verification link."
+      );
+
       return;
     }
 
@@ -1112,7 +1146,10 @@ async function verifyApplicant() {
       record.programmeId !== programmeId ||
       !isApproved(record)
     ) {
-      showNotFound();
+      showNotFound(
+        "This record could not be verified. It may be unpublished, unapproved, or no longer publicly verifiable."
+      );
+
       return;
     }
 
@@ -1124,9 +1161,15 @@ async function verifyApplicant() {
       error
     );
 
-    showError(
-      "Unable to connect to the verification service. Please check your internet connection and try again."
-    );
+    if (error.code === "permission-denied") {
+      showError(
+        "The verification service could not access this public record. Please contact IAWBEG or try again later."
+      );
+    } else {
+      showError(
+        "Unable to connect to the verification service. Please check your internet connection and try again."
+      );
+    }
   }
 }
 
@@ -1141,6 +1184,8 @@ function setupPrintButton() {
   if (!button) return;
 
   button.addEventListener("click", () => {
+    if (!applicantRecord) return;
+
     window.print();
   });
 }
@@ -1158,10 +1203,12 @@ function setupShareButton() {
   button.addEventListener(
     "click",
     async () => {
+      if (!applicantRecord) return;
+
       const url = window.location.href;
 
       const name =
-        applicantRecord?.beneficiaryName ||
+        applicantRecord.beneficiaryName ||
         "IAWBEG Applicant";
 
       try {
@@ -1178,12 +1225,13 @@ function setupShareButton() {
         } else if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(url);
 
-          const originalText = button.textContent;
+          const originalText = button.innerHTML;
 
-          button.textContent = "Link Copied";
+          button.innerHTML =
+            '<i class="fa-solid fa-check"></i> Link Copied';
 
           setTimeout(() => {
-            button.textContent = originalText;
+            button.innerHTML = originalText;
           }, 2500);
 
         } else {
@@ -1226,20 +1274,27 @@ async function initializeVerificationPage() {
   updateCurrentYear();
 
   setupPrintButton();
-
   setupShareButton();
 
   createLanguageSelector();
-
   loadGoogleTranslate();
 
-  // Load location and exchange rates.
-  await Promise.allSettled([
-    detectVisitorLocation(),
-    loadExchangeRates()
-  ]);
+  // Start external services without delaying verification.
+  detectVisitorLocation().catch(error => {
+    console.warn(
+      "Location initialization failed:",
+      error
+    );
+  });
 
-  // Load the public applicant verification record.
+  loadExchangeRates().catch(error => {
+    console.warn(
+      "Exchange rate initialization failed:",
+      error
+    );
+  });
+
+  // Retrieve the applicant record immediately.
   await verifyApplicant();
 }
 
@@ -1248,7 +1303,12 @@ async function initializeVerificationPage() {
 // 25. START SYSTEM
 // ============================================================
 
-document.addEventListener(
-  "DOMContentLoaded",
-  initializeVerificationPage
-);
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeVerificationPage,
+    { once: true }
+  );
+} else {
+  initializeVerificationPage();
+}
