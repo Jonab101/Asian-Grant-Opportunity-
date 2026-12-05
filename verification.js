@@ -3,13 +3,23 @@
    IAWBEG — PUBLIC APPLICANT VERIFICATION SYSTEM
    Firebase + Firestore + QR Verification
    Asian Languages + Google Translation
-   Automatic Country + Currency + Time Zone
-   Grant Conversion + Print + Share
+   Automatic Asian Country + Currency + Time Zone
+   Automatic Grant Currency Conversion
+   Applicant Photograph Display
+   Print + Share
+
+   FIREBASE PROJECT:
+   grant-df006
 
    PUBLIC RECORDS:
    publicVerifications/{programmeId}
 
-   Private beneficiary records are never publicly queried.
+   PRIVATE BENEFICIARY RECORDS ARE NEVER PUBLICLY QUERIED.
+
+   TIME ZONE:
+   Default: Asia/Jakarta (Indonesia)
+   Asian country selection takes priority.
+   No African time-zone detection.
    ============================================================ */
 
 
@@ -59,11 +69,13 @@ const $ = id => document.getElementById(id);
 let applicantRecord = null;
 let exchangeRates = {};
 
-let visitorCountry = "";
-let visitorTimezone = "";
-let visitorCurrency = "GBP";
+let visitorCountry = "ID";
+let visitorTimezone = "Asia/Jakarta";
+let visitorCurrency = "IDR";
 
-let selectedCurrency = "GBP";
+let selectedCurrency = "IDR";
+
+let clockInterval = null;
 
 
 // ============================================================
@@ -121,16 +133,6 @@ const SUPPORTED_LANGUAGES = [
 // ============================================================
 
 const COUNTRY_LANGUAGE = {
-  NG: "en",
-  GH: "en",
-  KE: "en",
-  ZA: "en",
-  GB: "en",
-  US: "en",
-  AU: "en",
-  CA: "en",
-  NZ: "en",
-
   ID: "id",
   MY: "ms",
   SG: "en",
@@ -161,6 +163,7 @@ const COUNTRY_LANGUAGE = {
   KG: "ky",
   TJ: "tg",
   TM: "tk",
+
   AZ: "az",
   TR: "tr",
 
@@ -180,12 +183,366 @@ const COUNTRY_LANGUAGE = {
 
 
 // ============================================================
-// 6. CURRENCY DATABASE
+// 6. ASIAN COUNTRY DATABASE
+// ============================================================
+
+const ASIAN_COUNTRIES = {
+
+  ID: {
+    name: "Indonesia",
+    timezone: "Asia/Jakarta",
+    currency: "IDR",
+    language: "id"
+  },
+
+  MY: {
+    name: "Malaysia",
+    timezone: "Asia/Kuala_Lumpur",
+    currency: "MYR",
+    language: "ms"
+  },
+
+  SG: {
+    name: "Singapore",
+    timezone: "Asia/Singapore",
+    currency: "SGD",
+    language: "en"
+  },
+
+  PH: {
+    name: "Philippines",
+    timezone: "Asia/Manila",
+    currency: "PHP",
+    language: "tl"
+  },
+
+  TH: {
+    name: "Thailand",
+    timezone: "Asia/Bangkok",
+    currency: "THB",
+    language: "th"
+  },
+
+  VN: {
+    name: "Vietnam",
+    timezone: "Asia/Ho_Chi_Minh",
+    currency: "VND",
+    language: "vi"
+  },
+
+  KH: {
+    name: "Cambodia",
+    timezone: "Asia/Phnom_Penh",
+    currency: "KHR",
+    language: "km"
+  },
+
+  LA: {
+    name: "Laos",
+    timezone: "Asia/Vientiane",
+    currency: "LAK",
+    language: "lo"
+  },
+
+  MM: {
+    name: "Myanmar",
+    timezone: "Asia/Yangon",
+    currency: "MMK",
+    language: "my"
+  },
+
+  BN: {
+    name: "Brunei",
+    timezone: "Asia/Brunei",
+    currency: "BND",
+    language: "ms"
+  },
+
+  JP: {
+    name: "Japan",
+    timezone: "Asia/Tokyo",
+    currency: "JPY",
+    language: "ja"
+  },
+
+  KR: {
+    name: "South Korea",
+    timezone: "Asia/Seoul",
+    currency: "KRW",
+    language: "ko"
+  },
+
+  KP: {
+    name: "North Korea",
+    timezone: "Asia/Pyongyang",
+    currency: "KPW",
+    language: "ko"
+  },
+
+  CN: {
+    name: "China",
+    timezone: "Asia/Shanghai",
+    currency: "CNY",
+    language: "zh-CN"
+  },
+
+  TW: {
+    name: "Taiwan",
+    timezone: "Asia/Taipei",
+    currency: "TWD",
+    language: "zh-TW"
+  },
+
+  MN: {
+    name: "Mongolia",
+    timezone: "Asia/Ulaanbaatar",
+    currency: "MNT",
+    language: "mn"
+  },
+
+  IN: {
+    name: "India",
+    timezone: "Asia/Kolkata",
+    currency: "INR",
+    language: "hi"
+  },
+
+  BD: {
+    name: "Bangladesh",
+    timezone: "Asia/Dhaka",
+    currency: "BDT",
+    language: "bn"
+  },
+
+  PK: {
+    name: "Pakistan",
+    timezone: "Asia/Karachi",
+    currency: "PKR",
+    language: "ur"
+  },
+
+  LK: {
+    name: "Sri Lanka",
+    timezone: "Asia/Colombo",
+    currency: "LKR",
+    language: "si"
+  },
+
+  NP: {
+    name: "Nepal",
+    timezone: "Asia/Kathmandu",
+    currency: "NPR",
+    language: "ne"
+  },
+
+  AF: {
+    name: "Afghanistan",
+    timezone: "Asia/Kabul",
+    currency: "AFN",
+    language: "ps"
+  },
+
+  UZ: {
+    name: "Uzbekistan",
+    timezone: "Asia/Tashkent",
+    currency: "UZS",
+    language: "uz"
+  },
+
+  KZ: {
+    name: "Kazakhstan",
+    timezone: "Asia/Almaty",
+    currency: "KZT",
+    language: "kk"
+  },
+
+  KG: {
+    name: "Kyrgyzstan",
+    timezone: "Asia/Bishkek",
+    currency: "KGS",
+    language: "ky"
+  },
+
+  TJ: {
+    name: "Tajikistan",
+    timezone: "Asia/Dushanbe",
+    currency: "TJS",
+    language: "tg"
+  },
+
+  TM: {
+    name: "Turkmenistan",
+    timezone: "Asia/Ashgabat",
+    currency: "TMT",
+    language: "tk"
+  },
+
+  AZ: {
+    name: "Azerbaijan",
+    timezone: "Asia/Baku",
+    currency: "AZN",
+    language: "az"
+  },
+
+  TR: {
+    name: "Turkey",
+    timezone: "Europe/Istanbul",
+    currency: "TRY",
+    language: "tr"
+  },
+
+  IR: {
+    name: "Iran",
+    timezone: "Asia/Tehran",
+    currency: "IRR",
+    language: "fa"
+  },
+
+  IL: {
+    name: "Israel",
+    timezone: "Asia/Jerusalem",
+    currency: "ILS",
+    language: "he"
+  },
+
+  SA: {
+    name: "Saudi Arabia",
+    timezone: "Asia/Riyadh",
+    currency: "SAR",
+    language: "ar"
+  },
+
+  AE: {
+    name: "United Arab Emirates",
+    timezone: "Asia/Dubai",
+    currency: "AED",
+    language: "ar"
+  },
+
+  QA: {
+    name: "Qatar",
+    timezone: "Asia/Qatar",
+    currency: "QAR",
+    language: "ar"
+  },
+
+  KW: {
+    name: "Kuwait",
+    timezone: "Asia/Kuwait",
+    currency: "KWD",
+    language: "ar"
+  },
+
+  BH: {
+    name: "Bahrain",
+    timezone: "Asia/Bahrain",
+    currency: "BHD",
+    language: "ar"
+  },
+
+  OM: {
+    name: "Oman",
+    timezone: "Asia/Muscat",
+    currency: "OMR",
+    language: "ar"
+  },
+
+  JO: {
+    name: "Jordan",
+    timezone: "Asia/Amman",
+    currency: "JOD",
+    language: "ar"
+  },
+
+  IQ: {
+    name: "Iraq",
+    timezone: "Asia/Baghdad",
+    currency: "IQD",
+    language: "ar"
+  },
+
+  YE: {
+    name: "Yemen",
+    timezone: "Asia/Aden",
+    currency: "YER",
+    language: "ar"
+  },
+
+  LB: {
+    name: "Lebanon",
+    timezone: "Asia/Beirut",
+    currency: "LBP",
+    language: "ar"
+  }
+};
+
+
+// ============================================================
+// 7. COUNTRY NAME ALIASES
+// ============================================================
+
+const COUNTRY_ALIASES = {
+  "INDONESIA": "ID",
+  "MALAYSIA": "MY",
+  "SINGAPORE": "SG",
+  "PHILIPPINES": "PH",
+  "THAILAND": "TH",
+  "VIETNAM": "VN",
+  "CAMBODIA": "KH",
+  "LAOS": "LA",
+  "LAO PDR": "LA",
+  "MYANMAR": "MM",
+  "BURMA": "MM",
+  "BRUNEI": "BN",
+  "BRUNEI DARUSSALAM": "BN",
+
+  "JAPAN": "JP",
+  "SOUTH KOREA": "KR",
+  "REPUBLIC OF KOREA": "KR",
+  "NORTH KOREA": "KP",
+  "CHINA": "CN",
+  "TAIWAN": "TW",
+  "MONGOLIA": "MN",
+
+  "INDIA": "IN",
+  "BANGLADESH": "BD",
+  "PAKISTAN": "PK",
+  "SRI LANKA": "LK",
+  "NEPAL": "NP",
+  "AFGHANISTAN": "AF",
+
+  "UZBEKISTAN": "UZ",
+  "KAZAKHSTAN": "KZ",
+  "KYRGYZSTAN": "KG",
+  "KYRGYZ REPUBLIC": "KG",
+  "TAJIKISTAN": "TJ",
+  "TURKMENISTAN": "TM",
+  "AZERBAIJAN": "AZ",
+  "TURKEY": "TR",
+  "TÜRKIYE": "TR",
+
+  "IRAN": "IR",
+  "ISRAEL": "IL",
+  "SAUDI ARABIA": "SA",
+  "UNITED ARAB EMIRATES": "AE",
+  "UAE": "AE",
+  "QATAR": "QA",
+  "KUWAIT": "KW",
+  "BAHRAIN": "BH",
+  "OMAN": "OM",
+  "JORDAN": "JO",
+  "IRAQ": "IQ",
+  "YEMEN": "YE",
+  "LEBANON": "LB"
+};
+
+
+// ============================================================
+// 8. CURRENCY DATABASE
 // ============================================================
 
 const CURRENCY_NAMES = {
   GBP: "British Pound",
-  NGN: "Nigerian Naira",
   USD: "US Dollar",
 
   IDR: "Indonesian Rupiah",
@@ -201,6 +558,7 @@ const CURRENCY_NAMES = {
 
   JPY: "Japanese Yen",
   KRW: "South Korean Won",
+  KPW: "North Korean Won",
   CNY: "Chinese Yuan",
   TWD: "Taiwan Dollar",
   MNT: "Mongolian Tugrik",
@@ -231,12 +589,8 @@ const CURRENCY_NAMES = {
   OMR: "Omani Rial",
   JOD: "Jordanian Dinar",
   IQD: "Iraqi Dinar",
-
-  GHS: "Ghanaian Cedi",
-  KES: "Kenyan Shilling",
-  ZAR: "South African Rand",
-  XOF: "West African CFA Franc",
-  XAF: "Central African CFA Franc",
+  YER: "Yemeni Rial",
+  LBP: "Lebanese Pound",
 
   EUR: "Euro",
   CAD: "Canadian Dollar",
@@ -246,7 +600,7 @@ const CURRENCY_NAMES = {
 
 
 // ============================================================
-// 7. GENERAL FUNCTIONS
+// 9. GENERAL FUNCTIONS
 // ============================================================
 
 function setText(id, value) {
@@ -285,6 +639,72 @@ function getProgrammeId() {
   ).trim();
 }
 
+function getCurrentLanguage() {
+  const saved = getSavedLanguage();
+
+  if (
+    saved &&
+    SUPPORTED_LANGUAGES.some(
+      language => language.code === saved
+    )
+  ) {
+    return saved;
+  }
+
+  return getAutomaticLanguage();
+}
+
+function getLocale() {
+  const language = getCurrentLanguage();
+
+  const localeMap = {
+    id: "id-ID",
+    ms: "ms-MY",
+    tl: "fil-PH",
+    th: "th-TH",
+    vi: "vi-VN",
+    km: "km-KH",
+    lo: "lo-LA",
+    my: "my-MM",
+
+    ja: "ja-JP",
+    ko: "ko-KR",
+    "zh-CN": "zh-CN",
+    "zh-TW": "zh-TW",
+    mn: "mn-MN",
+
+    hi: "hi-IN",
+    bn: "bn-BD",
+    ur: "ur-PK",
+    ta: "ta-IN",
+    te: "te-IN",
+    ml: "ml-IN",
+    kn: "kn-IN",
+    gu: "gu-IN",
+    mr: "mr-IN",
+    pa: "pa-IN",
+    ne: "ne-NP",
+    si: "si-LK",
+
+    uz: "uz-UZ",
+    kk: "kk-KZ",
+    ky: "ky-KG",
+    tg: "tg-TJ",
+    tk: "tk-TM",
+
+    az: "az-AZ",
+    tr: "tr-TR",
+    fa: "fa-IR",
+    ps: "ps-AF",
+    ar: "ar-SA",
+    he: "he-IL",
+
+    en: "en-GB"
+  };
+
+  return localeMap[language] || "en-GB";
+}
+
 function formatDate(value) {
   if (!value) return "Not available";
 
@@ -292,6 +712,11 @@ function formatDate(value) {
 
   if (typeof value.toDate === "function") {
     date = value.toDate();
+  } else if (
+    typeof value === "object" &&
+    typeof value.seconds === "number"
+  ) {
+    date = new Date(value.seconds * 1000);
   } else {
     date = new Date(value);
   }
@@ -300,14 +725,27 @@ function formatDate(value) {
     return "Not available";
   }
 
-  return new Intl.DateTimeFormat(
-    navigator.language || "en-GB",
-    {
-      day: "2-digit",
-      month: "long",
-      year: "numeric"
-    }
-  ).format(date);
+  try {
+    return new Intl.DateTimeFormat(
+      getLocale(),
+      {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        timeZone: visitorTimezone
+      }
+    ).format(date);
+  } catch {
+    return new Intl.DateTimeFormat(
+      "en-GB",
+      {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Jakarta"
+      }
+    ).format(date);
+  }
 }
 
 function formatCurrency(amount, currency) {
@@ -319,7 +757,7 @@ function formatCurrency(amount, currency) {
 
   try {
     return new Intl.NumberFormat(
-      navigator.language || "en-GB",
+      getLocale(),
       {
         style: "currency",
         currency,
@@ -333,7 +771,7 @@ function formatCurrency(amount, currency) {
 
 
 // ============================================================
-// 8. VERIFICATION PAGE STATES
+// 10. VERIFICATION PAGE STATES
 // ============================================================
 
 function showLoading() {
@@ -347,7 +785,6 @@ function showNotFound(message) {
   hideElement("verificationLoading");
   hideElement("verificationResult");
 
-  // Keep the message paragraph visible.
   showElement("verificationNotFound");
 
   const heading = $("verificationNotFound")
@@ -368,14 +805,14 @@ function showError(message) {
   hideElement("verificationLoading");
   hideElement("verificationResult");
 
-  // Display the message inside the visible parent.
   showElement("verificationNotFound");
 
   const heading = $("verificationNotFound")
     ?.querySelector("h2");
 
   if (heading) {
-    heading.textContent = "Verification Temporarily Unavailable";
+    heading.textContent =
+      "Verification Temporarily Unavailable";
   }
 
   setText(
@@ -387,58 +824,65 @@ function showError(message) {
 
 
 // ============================================================
-// 9. LOCATION AND TIME-ZONE DETECTION
+// 11. COUNTRY DETECTION FROM APPLICANT RECORD
 // ============================================================
 
-async function detectVisitorLocation() {
-  try {
-    const response = await fetch(
-      "https://ipwho.is/",
-      { cache: "no-store" }
-    );
+function normalizeCountry(value) {
+  if (!value) return "";
 
-    if (!response.ok) {
-      throw new Error("Location service unavailable");
-    }
+  const country = String(value)
+    .trim()
+    .toUpperCase();
 
-    const data = await response.json();
-
-    if (data.success === false) {
-      throw new Error("Location detection failed");
-    }
-
-    visitorCountry = data.country_code || "";
-
-    visitorTimezone =
-      data.timezone?.id || "";
-
-    visitorCurrency =
-      data.currency?.code || "GBP";
-
-  } catch (error) {
-    console.warn(
-      "Automatic location detection unavailable:",
-      error
-    );
-
-    visitorTimezone =
-      Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-
-    visitorCurrency = "GBP";
+  if (ASIAN_COUNTRIES[country]) {
+    return country;
   }
 
-  if (!CURRENCY_NAMES[visitorCurrency]) {
-    visitorCurrency = "GBP";
+  return COUNTRY_ALIASES[country] || "";
+}
+
+function getApplicantCountryCode() {
+  if (!applicantRecord) return "";
+
+  const possibleValues = [
+    applicantRecord.countryCode,
+    applicantRecord.country_code,
+    applicantRecord.country,
+    applicantRecord.nationality
+  ];
+
+  for (const value of possibleValues) {
+    const code = normalizeCountry(value);
+
+    if (code) return code;
   }
 
-  selectedCurrency = visitorCurrency;
+  return "";
+}
+
+function applyAsianCountry(countryCode) {
+  const country =
+    ASIAN_COUNTRIES[countryCode] ||
+    ASIAN_COUNTRIES.ID;
+
+  visitorCountry =
+    ASIAN_COUNTRIES[countryCode]
+      ? countryCode
+      : "ID";
+
+  visitorTimezone = country.timezone;
+  visitorCurrency = country.currency;
+
+  selectedCurrency = country.currency;
 
   updateVisitorTime();
-
   populateCurrencySelector();
-
-  applyAutomaticLanguage();
 }
+
+
+// ============================================================
+// 12. TIME-ZONE AND LIVE CLOCK
+// ============================================================
 
 function updateVisitorTime() {
   const now = new Date();
@@ -446,25 +890,59 @@ function updateVisitorTime() {
   let localTime;
 
   try {
-    localTime = visitorTimezone
-      ? now.toLocaleString("en-GB", {
-          timeZone: visitorTimezone
-        })
-      : now.toLocaleString("en-GB");
-  } catch {
-    localTime = now.toLocaleString("en-GB");
+    localTime = new Intl.DateTimeFormat(
+      getLocale(),
+      {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+        timeZone: visitorTimezone
+      }
+    ).format(now);
+
+  } catch (error) {
+    console.warn(
+      "Time formatting fallback:",
+      error
+    );
+
+    localTime = new Intl.DateTimeFormat(
+      "id-ID",
+      {
+        dateStyle: "full",
+        timeStyle: "medium",
+        timeZone: "Asia/Jakarta"
+      }
+    ).format(now);
   }
 
   setText(
     "verificationTimestamp",
-    `Your local time: ${localTime}` +
-    (visitorTimezone ? ` (${visitorTimezone})` : "")
+    `Local time: ${localTime} (${visitorTimezone})`
+  );
+}
+
+function startLiveClock() {
+  if (clockInterval) {
+    clearInterval(clockInterval);
+  }
+
+  updateVisitorTime();
+
+  clockInterval = setInterval(
+    updateVisitorTime,
+    1000
   );
 }
 
 
 // ============================================================
-// 10. LANGUAGE PREFERENCE
+// 13. LANGUAGE PREFERENCE
 // ============================================================
 
 function getSavedLanguage() {
@@ -478,26 +956,17 @@ function getSavedLanguage() {
 }
 
 function getAutomaticLanguage() {
+  const countryCode = getApplicantCountryCode();
+
   if (
-    visitorCountry &&
-    COUNTRY_LANGUAGE[visitorCountry]
+    countryCode &&
+    COUNTRY_LANGUAGE[countryCode]
   ) {
-    return COUNTRY_LANGUAGE[visitorCountry];
+    return COUNTRY_LANGUAGE[countryCode];
   }
 
-  const browserLanguage =
-    navigator.language || "en";
-
-  const languageCode =
-    browserLanguage.split("-")[0].toLowerCase();
-
-  const match = SUPPORTED_LANGUAGES.find(
-    language =>
-      language.code.toLowerCase().split("-")[0] ===
-      languageCode
-  );
-
-  return match?.code || "en";
+  // Indonesia is the default Asian language.
+  return "id";
 }
 
 function getPreferredLanguage() {
@@ -517,7 +986,7 @@ function getPreferredLanguage() {
 
 
 // ============================================================
-// 11. GOOGLE TRANSLATE COOKIE MANAGEMENT
+// 14. GOOGLE TRANSLATE COOKIE MANAGEMENT
 // ============================================================
 
 function getTranslateCookie() {
@@ -628,7 +1097,7 @@ function applyAutomaticLanguage() {
 
 
 // ============================================================
-// 12. LANGUAGE SELECTOR
+// 15. LANGUAGE SELECTOR
 // ============================================================
 
 function createLanguageSelector() {
@@ -705,7 +1174,7 @@ function createLanguageSelector() {
 
 
 // ============================================================
-// 13. GOOGLE TRANSLATE INITIALIZATION
+// 16. GOOGLE TRANSLATE INITIALIZATION
 // ============================================================
 
 window.googleTranslateElementInit = function () {
@@ -815,14 +1284,18 @@ function translatePage(language) {
 
 
 // ============================================================
-// 14. CURRENCY SELECTOR
+// 17. AUTOMATIC CURRENCY DISPLAY
 // ============================================================
 
 function populateCurrencySelector() {
   const selector = $("localCurrencySelect");
 
-  if (!selector) return;
+  if (!selector) {
+    updateConvertedGrant();
+    return;
+  }
 
+  // Keep the automatically selected currency.
   const existing = new Set(
     Array.from(selector.options).map(
       option => option.value
@@ -844,24 +1317,26 @@ function populateCurrencySelector() {
   );
 
   selectedCurrency =
-    CURRENCY_NAMES[visitorCurrency]
-      ? visitorCurrency
-      : "GBP";
+    visitorCurrency || "IDR";
 
   selector.value = selectedCurrency;
 
-  selector.onchange = () => {
-    selectedCurrency = selector.value;
-    updateConvertedGrant();
-  };
+  // Visitors do not need to select a currency manually.
+  selector.disabled = true;
+  selector.setAttribute(
+    "aria-label",
+    "Automatically detected applicant currency"
+  );
 
-  // Refresh conversion after automatic currency detection.
+  selector.title =
+    "Currency is selected automatically from the applicant's country.";
+
   updateConvertedGrant();
 }
 
 
 // ============================================================
-// 15. EXCHANGE RATE API
+// 18. EXCHANGE RATE API
 // ============================================================
 
 async function loadExchangeRates() {
@@ -872,13 +1347,17 @@ async function loadExchangeRates() {
     );
 
     if (!response.ok) {
-      throw new Error("Exchange rate service unavailable");
+      throw new Error(
+        "Exchange rate service unavailable"
+      );
     }
 
     const data = await response.json();
 
     if (data.result !== "success") {
-      throw new Error("Exchange rate request failed");
+      throw new Error(
+        "Exchange rate request failed"
+      );
     }
 
     exchangeRates = data.rates || {};
@@ -888,7 +1367,8 @@ async function loadExchangeRates() {
     setText(
       "exchangeRateInformation",
       "Indicative exchange rates. Last updated: " +
-      (data.time_last_update_utc || "Latest available rate")
+      (data.time_last_update_utc ||
+        "Latest available rate")
     );
 
   } catch (error) {
@@ -899,21 +1379,28 @@ async function loadExchangeRates() {
 
     setText(
       "exchangeRateInformation",
-      "Currency conversion is temporarily unavailable."
+      "Currency conversion is temporarily unavailable. Please try again later."
     );
+
+    updateConvertedGrant();
   }
 }
 
 
 // ============================================================
-// 16. GRANT CURRENCY CONVERSION
+// 19. GRANT CURRENCY CONVERSION
 // ============================================================
 
 function updateConvertedGrant() {
   if (!applicantRecord) return;
 
-  const amount =
-    Number(applicantRecord.grantAmountGBP) || 0;
+  const amount = Number(
+    applicantRecord.grantAmountGBP
+  );
+
+  const baseAmount = Number.isFinite(amount)
+    ? amount
+    : 0;
 
   const baseCurrency = $("baseCurrency");
 
@@ -923,45 +1410,54 @@ function updateConvertedGrant() {
 
   setText(
     "grantAmountGBP",
-    formatCurrency(amount, "GBP")
+    formatCurrency(baseAmount, "GBP")
   );
 
-  if (selectedCurrency === "GBP") {
+  const currency =
+    selectedCurrency || "IDR";
+
+  if (currency === "GBP") {
     setText(
       "convertedGrantAmount",
-      formatCurrency(amount, "GBP")
+      formatCurrency(baseAmount, "GBP")
     );
 
     return;
   }
 
   const rate = Number(
-    exchangeRates[selectedCurrency]
+    exchangeRates[currency]
   );
 
   if (!Number.isFinite(rate) || rate <= 0) {
     setText(
       "convertedGrantAmount",
-      "Conversion unavailable"
+      "Conversion temporarily unavailable"
     );
 
     return;
   }
 
-  const convertedAmount = amount * rate;
+  const convertedAmount =
+    baseAmount * rate;
 
   setText(
     "convertedGrantAmount",
     formatCurrency(
       convertedAmount,
-      selectedCurrency
+      currency
     )
+  );
+
+  setText(
+    "convertedGrantCurrency",
+    CURRENCY_NAMES[currency] || currency
   );
 }
 
 
 // ============================================================
-// 17. APPROVAL VALIDATION
+// 20. APPROVAL VALIDATION
 // ============================================================
 
 function isApproved(record) {
@@ -980,59 +1476,136 @@ function isApproved(record) {
 
 
 // ============================================================
-// 18. APPLICANT PHOTOGRAPH
+// 21. APPLICANT PHOTOGRAPH
 // ============================================================
 
-function displayApplicantPhoto(photo) {
+function getApplicantPhotoUrl(record) {
+  if (!record) return "";
+
+  // Support different image field names that may
+  // exist in the public verification document.
+
+  const possiblePhotos = [
+    record.photo,
+    record.photoURL,
+    record.photoUrl,
+    record.applicantPhoto,
+    record.applicantPhotoURL,
+    record.applicantPhotoUrl,
+    record.profileImage,
+    record.profileImageURL,
+    record.profileImageUrl,
+    record.image,
+    record.imageURL,
+    record.imageUrl,
+    record.image_url,
+    record.photo_url,
+    record.cloudinaryUrl,
+    record.cloudinaryURL
+  ];
+
+  for (const item of possiblePhotos) {
+    if (typeof item === "string" && item.trim()) {
+      return item.trim();
+    }
+
+    if (
+      item &&
+      typeof item === "object"
+    ) {
+      const nestedUrl =
+        item.url ||
+        item.secure_url ||
+        item.downloadURL;
+
+      if (
+        typeof nestedUrl === "string" &&
+        nestedUrl.trim()
+      ) {
+        return nestedUrl.trim();
+      }
+    }
+  }
+
+  return "";
+}
+
+function displayApplicantPhoto(record) {
   const image = $("applicantPhoto");
 
   const placeholder =
     $("applicantPhotoPlaceholder");
 
-  if (!image) return;
+  if (!image) {
+    console.warn(
+      "Applicant image element #applicantPhoto was not found in the HTML."
+    );
+
+    return;
+  }
+
+  const photoUrl =
+    getApplicantPhotoUrl(record);
 
   if (
-    photo &&
-    typeof photo === "string" &&
-    /^https:\/\//i.test(photo)
+    !photoUrl ||
+    !/^https?:\/\//i.test(photoUrl)
   ) {
-    image.onload = () => {
-      image.style.display = "block";
-
-      if (placeholder) {
-        placeholder.style.display = "none";
-      }
-    };
-
-    image.onerror = () => {
-      image.style.display = "none";
-
-      if (placeholder) {
-        placeholder.style.display = "flex";
-      }
-    };
-
-    image.src = photo;
-
-    image.alt = "Applicant photograph";
-
-  } else {
     image.removeAttribute("src");
     image.style.display = "none";
 
     if (placeholder) {
       placeholder.style.display = "flex";
     }
+
+    return;
   }
+
+  image.onload = () => {
+    image.style.display = "block";
+    image.style.visibility = "visible";
+    image.style.objectFit = "cover";
+
+    if (placeholder) {
+      placeholder.style.display = "none";
+    }
+  };
+
+  image.onerror = () => {
+    console.error(
+      "Applicant photograph could not be loaded:",
+      photoUrl
+    );
+
+    image.removeAttribute("src");
+    image.style.display = "none";
+
+    if (placeholder) {
+      placeholder.style.display = "flex";
+    }
+  };
+
+  image.alt = "Applicant photograph";
+  image.style.objectFit = "cover";
+
+  image.style.maxWidth = "100%";
+
+  image.src = photoUrl;
 }
 
 
 // ============================================================
-// 19. DISPLAY VERIFIED APPLICANT
+// 22. DISPLAY VERIFIED APPLICANT
 // ============================================================
 
 function displayApplicant(record) {
   applicantRecord = record;
+
+  // Determine the applicant's Asian country first.
+  const countryCode =
+    getApplicantCountryCode();
+
+  applyAsianCountry(countryCode || "ID");
 
   setText(
     "applicantName",
@@ -1095,19 +1668,31 @@ function displayApplicant(record) {
     "This applicant has an approved record in the IAWBEG verification system."
   );
 
-  displayApplicantPhoto(record.photo);
+  // Display the applicant's uploaded photograph.
+  displayApplicantPhoto(record);
 
+  // Automatically update the grant conversion.
   updateConvertedGrant();
+
+  // Start the Asian local clock.
+  startLiveClock();
 
   hideElement("verificationLoading");
   hideElement("verificationNotFound");
 
   showElement("verificationResult");
+
+  // Reapply the selected language after applicant data loads.
+  const selector = $("verificationLanguageSelector");
+
+  if (selector) {
+    selector.value = getPreferredLanguage();
+  }
 }
 
 
 // ============================================================
-// 20. FIRESTORE VERIFICATION
+// 23. FIRESTORE VERIFICATION
 // ============================================================
 
 async function verifyApplicant() {
@@ -1175,7 +1760,7 @@ async function verifyApplicant() {
 
 
 // ============================================================
-// 21. PRINT VERIFICATION
+// 24. PRINT VERIFICATION
 // ============================================================
 
 function setupPrintButton() {
@@ -1192,7 +1777,7 @@ function setupPrintButton() {
 
 
 // ============================================================
-// 22. SHARE VERIFICATION
+// 25. SHARE VERIFICATION
 // ============================================================
 
 function setupShareButton() {
@@ -1255,7 +1840,7 @@ function setupShareButton() {
 
 
 // ============================================================
-// 23. CURRENT YEAR
+// 26. CURRENT YEAR
 // ============================================================
 
 function updateCurrentYear() {
@@ -1267,7 +1852,7 @@ function updateCurrentYear() {
 
 
 // ============================================================
-// 24. INITIALIZE VERIFICATION PAGE
+// 27. INITIALIZE VERIFICATION PAGE
 // ============================================================
 
 async function initializeVerificationPage() {
@@ -1276,17 +1861,13 @@ async function initializeVerificationPage() {
   setupPrintButton();
   setupShareButton();
 
+  // Indonesia is the initial Asian default.
+  applyAsianCountry("ID");
+
   createLanguageSelector();
   loadGoogleTranslate();
 
-  // Start external services without delaying verification.
-  detectVisitorLocation().catch(error => {
-    console.warn(
-      "Location initialization failed:",
-      error
-    );
-  });
-
+  // Load exchange rates without delaying verification.
   loadExchangeRates().catch(error => {
     console.warn(
       "Exchange rate initialization failed:",
@@ -1296,11 +1877,17 @@ async function initializeVerificationPage() {
 
   // Retrieve the applicant record immediately.
   await verifyApplicant();
+
+  // Apply the language after the applicant's country
+  // has been identified.
+  if (applicantRecord) {
+    applyAutomaticLanguage();
+  }
 }
 
 
 // ============================================================
-// 25. START SYSTEM
+// 28. START SYSTEM
 // ============================================================
 
 if (document.readyState === "loading") {
