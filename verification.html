@@ -1,0 +1,664 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Applicant Verification | IAWBEG</title>
+
+  <meta name="description" content="Official IAWBEG applicant verification portal. Verify approved applicants and explore our programmes.">
+
+  <meta name="theme-color" content="#542078">
+
+  <link rel="icon" href="favicon.ico">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+  <!-- Verification Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- ==============================
+       ANNOUNCEMENT BAR
+  =============================== -->
+
+  <div class="verification-announcement">
+    <div class="announcement-inner">
+      <i class="fa-solid fa-shield-halved"></i>
+      <span>Official IAWBEG Applicant Verification Portal</span>
+      <span class="announcement-secure">
+        <i class="fa-solid fa-lock"></i> Secure Verification
+      </span>
+    </div>
+  </div>
+
+
+  <!-- ==============================
+       HEADER
+  =============================== -->
+
+  <header class="verification-header">
+
+    <div class="header-container">
+
+      <a href="index.html" class="verification-brand">
+
+        <div class="brand-logo">
+          <i class="fa-solid fa-hands-holding-circle"></i>
+        </div>
+
+        <div class="brand-text">
+          <strong>IAWBEG</strong>
+          <span>Women Empowerment</span>
+        </div>
+
+      </a>
+
+      <nav class="verification-navigation">
+        <a href="index.html">Home</a>
+        <a href="index.html#about">About Us</a>
+        <a href="index.html#programmes">Programmes</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+
+      <a
+        href="https://wa.me/2347014879905?text=Hello%20IAWBEG%20Programme%20Manager%2C%20I%20am%20interested%20in%20registering."
+        class="header-register-button"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Register With Us
+        <i class="fa-solid fa-arrow-right"></i>
+      </a>
+
+    </div>
+
+  </header>
+
+
+  <main>
+
+    <!-- ==============================
+         HERO SECTION
+    =============================== -->
+
+    <section class="verification-hero">
+
+      <div class="hero-decoration hero-decoration-one"></div>
+      <div class="hero-decoration hero-decoration-two"></div>
+
+      <div class="hero-content">
+
+        <span class="hero-eyebrow">
+          <i class="fa-solid fa-certificate"></i>
+          OFFICIAL BENEFICIARY RECORDS
+        </span>
+
+        <h1>
+          Trust. Transparency.
+          <span>Verified Impact.</span>
+        </h1>
+
+        <p>
+          Welcome to the official IAWBEG verification portal.
+          Confirm the authenticity of an applicant's programme
+          approval through our secure verification system.
+        </p>
+
+        <div class="hero-trust-points">
+          <span><i class="fa-solid fa-circle-check"></i> Official Records</span>
+          <span><i class="fa-solid fa-shield-halved"></i> Secure Verification</span>
+          <span><i class="fa-solid fa-globe"></i> Global Access</span>
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- ==============================
+         VERIFICATION CONTENT
+    =============================== -->
+
+    <section class="verification-main-section">
+
+      <div class="verification-container">
+
+        <!-- Loading State -->
+
+        <div id="verificationLoading" class="verification-loading">
+
+          <div class="loading-spinner"></div>
+
+          <h2>Verifying Applicant Record</h2>
+
+          <p>
+            Please wait while we securely retrieve the
+            official IAWBEG record.
+          </p>
+
+        </div>
+
+
+        <!-- Invalid / Not Found State -->
+
+        <div id="verificationNotFound" class="verification-message hidden">
+
+          <div class="message-icon error-icon">
+            <i class="fa-solid fa-circle-exclamation"></i>
+          </div>
+
+          <h2>Record Not Found</h2>
+
+          <p id="verificationErrorMessage">
+            We could not locate an official applicant record
+            associated with this verification link.
+          </p>
+
+          <a href="index.html" class="primary-button">
+            Return to Homepage
+          </a>
+
+        </div>
+
+
+        <!-- Verified Applicant Profile -->
+
+        <div id="verificationResult" class="verification-result hidden">
+
+          <div class="verification-result-heading">
+
+            <div>
+              <span class="section-eyebrow">OFFICIAL RECORD</span>
+              <h2>Applicant Verification</h2>
+              <p>
+                The following information is retrieved from
+                the IAWBEG official records.
+              </p>
+            </div>
+
+            <div class="official-seal">
+              <i class="fa-solid fa-shield-check"></i>
+              <span>IAWBEG<br>OFFICIAL</span>
+            </div>
+
+          </div>
+
+
+          <!-- Verified Status -->
+
+          <div id="verificationStatus" class="verification-status">
+
+            <div class="status-icon">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+
+            <div>
+              <strong id="verificationStatusTitle">
+                Officially Verified
+              </strong>
+
+              <span id="verificationStatusDescription">
+                Applicant record successfully confirmed.
+              </span>
+            </div>
+
+            <span class="status-indicator">VERIFIED</span>
+
+          </div>
+
+
+          <!-- Applicant Information -->
+
+          <div class="applicant-profile-card">
+
+            <div class="applicant-profile-image">
+
+              <img
+                id="applicantPhoto"
+                src=""
+                alt="Applicant photograph"
+                class="hidden"
+              >
+
+              <div id="applicantPhotoPlaceholder" class="photo-placeholder">
+                <i class="fa-solid fa-user"></i>
+              </div>
+
+            </div>
+
+
+            <div class="applicant-profile-information">
+
+              <span class="profile-label">VERIFIED BENEFICIARY</span>
+
+              <h2 id="applicantName">Applicant Name</h2>
+
+              <p id="applicantLocation">
+                <i class="fa-solid fa-location-dot"></i>
+                Country
+              </p>
+
+              <div class="applicant-id-display">
+                <span>VERIFICATION ID</span>
+                <strong id="applicantVerificationId">
+                  IAWBEG-000000
+                </strong>
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- Programme Details -->
+
+          <div class="verification-details">
+
+            <div class="details-heading">
+              <i class="fa-solid fa-file-circle-check"></i>
+              <h3>Approval Information</h3>
+            </div>
+
+            <div class="details-grid">
+
+              <div class="detail-item">
+                <span>Programme</span>
+                <strong id="applicantProgramme">—</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Approval Status</span>
+                <strong id="applicantApprovalStatus">—</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Country</span>
+                <strong id="applicantCountry">—</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>State / Province</span>
+                <strong id="applicantState">—</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Verification Date</span>
+                <strong id="applicantVerificationDate">—</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Record Reference</span>
+                <strong id="applicantRecordReference">—</strong>
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- Grant Information -->
+
+          <div class="grant-information-section">
+
+            <div class="grant-heading">
+              <span class="section-eyebrow">PROGRAMME FUNDING</span>
+              <h3>Approved Grant Information</h3>
+              <p>
+                Grant information recorded for this applicant.
+              </p>
+            </div>
+
+            <div class="grant-amount-card">
+
+              <span>Official Grant Amount</span>
+
+              <strong id="grantAmountGBP">£0.00</strong>
+
+              <small>British Pounds Sterling (GBP)</small>
+
+            </div>
+
+
+            <!-- Currency Converter -->
+
+            <div class="currency-converter">
+
+              <div class="converter-heading">
+                <i class="fa-solid fa-money-bill-transfer"></i>
+
+                <div>
+                  <h4>Currency Converter</h4>
+                  <p>
+                    View an indicative conversion into your local currency.
+                  </p>
+                </div>
+              </div>
+
+              <div class="converter-controls">
+
+                <div class="converter-field">
+                  <label for="baseCurrency">From</label>
+                  <select id="baseCurrency" disabled>
+                    <option value="GBP">GBP - British Pound</option>
+                  </select>
+                </div>
+
+                <div class="converter-field">
+                  <label for="localCurrencySelect">Convert to</label>
+                  <select id="localCurrencySelect">
+                    <option value="NGN">NGN - Nigerian Naira</option>
+                    <option value="USD">USD - US Dollar</option>
+                    <option value="EUR">EUR - Euro</option>
+                    <option value="GHS">GHS - Ghanaian Cedi</option>
+                    <option value="KES">KES - Kenyan Shilling</option>
+                    <option value="ZAR">ZAR - South African Rand</option>
+                    <option value="INR">INR - Indian Rupee</option>
+                    <option value="CAD">CAD - Canadian Dollar</option>
+                    <option value="AUD">AUD - Australian Dollar</option>
+                  </select>
+                </div>
+
+              </div>
+
+              <div class="conversion-result">
+
+                <span>Estimated Converted Amount</span>
+
+                <strong id="convertedGrantAmount">
+                  Calculating...
+                </strong>
+
+                <small id="exchangeRateInformation">
+                  Exchange rate information will appear here.
+                </small>
+
+              </div>
+
+              <p class="conversion-disclaimer">
+                <i class="fa-solid fa-circle-info"></i>
+                Currency conversions are indicative estimates
+                and may change with market exchange rates.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <!-- Verification Certificate -->
+
+          <div class="verification-authenticity">
+
+            <div class="authenticity-icon">
+              <i class="fa-solid fa-fingerprint"></i>
+            </div>
+
+            <div>
+              <h3>Authenticity Confirmation</h3>
+
+              <p>
+                This record was retrieved from the IAWBEG
+                verification database using its unique
+                verification reference.
+              </p>
+
+              <span id="verificationTimestamp">
+                Verification completed successfully.
+              </span>
+            </div>
+
+          </div>
+
+
+          <!-- Actions -->
+
+          <div class="verification-actions">
+
+            <button
+              type="button"
+              id="printVerification"
+              class="secondary-button"
+            >
+              <i class="fa-solid fa-print"></i>
+              Print Verification
+            </button>
+
+            <button
+              type="button"
+              id="shareVerification"
+              class="secondary-button"
+            >
+              <i class="fa-solid fa-share-nodes"></i>
+              Share Record
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- ==============================
+         REGISTRATION PROMOTION
+    =============================== -->
+
+    <section class="registration-promotion">
+
+      <div class="registration-container">
+
+        <div class="registration-content">
+
+          <span class="section-eyebrow">
+            YOUR JOURNEY CAN START HERE
+          </span>
+
+          <h2>
+            Empowerment Begins With
+            <span>Opportunity.</span>
+          </h2>
+
+          <p>
+            Interested in IAWBEG programmes? Discover opportunities
+            designed to support women, strengthen communities and
+            encourage sustainable development.
+          </p>
+
+          <a
+            href="https://wa.me/2347014879905?text=Hello%20IAWBEG%20Programme%20Manager%2C%20I%20visited%20your%20verification%20portal%20and%20would%20like%20to%20learn%20how%20to%20register."
+            class="registration-whatsapp-button"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <i class="fa-brands fa-whatsapp"></i>
+            Message Manager to Register
+            <i class="fa-solid fa-arrow-right"></i>
+          </a>
+
+          <span class="registration-note">
+            Speak directly with our programme manager.
+          </span>
+
+        </div>
+
+        <div class="registration-visual">
+
+          <div class="registration-visual-icon">
+            <i class="fa-solid fa-hands-holding-child"></i>
+          </div>
+
+          <div class="visual-decoration visual-decoration-one"></div>
+          <div class="visual-decoration visual-decoration-two"></div>
+
+          <span>Building Opportunities</span>
+          <strong>Empowering Women. Transforming Communities.</strong>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- ==============================
+         WHY IAWBEG
+    =============================== -->
+
+    <section class="verification-why-section">
+
+      <div class="verification-container">
+
+        <div class="why-heading">
+          <span class="section-eyebrow">OUR COMMITMENT</span>
+          <h2>Why Trust IAWBEG?</h2>
+
+          <p>
+            We believe in transparency, accountability and
+            opportunities that create meaningful impact.
+          </p>
+        </div>
+
+        <div class="why-grid">
+
+          <div class="why-card">
+            <i class="fa-solid fa-shield-halved"></i>
+            <h3>Transparency</h3>
+            <p>
+              Official records can be checked through our
+              verification system.
+            </p>
+          </div>
+
+          <div class="why-card">
+            <i class="fa-solid fa-globe"></i>
+            <h3>Global Reach</h3>
+            <p>
+              Our platform is designed to serve communities
+              across different countries.
+            </p>
+          </div>
+
+          <div class="why-card">
+            <i class="fa-solid fa-hand-holding-heart"></i>
+            <h3>Empowerment</h3>
+            <p>
+              We promote opportunities that support women's
+              participation and development.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- ==============================
+         SECURITY NOTICE
+    =============================== -->
+
+    <section class="verification-security-notice">
+
+      <div class="security-notice-container">
+
+        <i class="fa-solid fa-triangle-exclamation"></i>
+
+        <div>
+          <h3>Important Verification Notice</h3>
+
+          <p>
+            Only records retrieved successfully from the official
+            IAWBEG verification database should be treated as
+            authentic. A screenshot, forwarded message or
+            unofficial document is not a substitute for
+            verification through this portal.
+          </p>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <!-- ==============================
+       FOOTER
+  =============================== -->
+
+  <footer class="verification-footer">
+
+    <div class="footer-container">
+
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <i class="fa-solid fa-hands-holding-circle"></i>
+        </div>
+
+        <div>
+          <strong>IAWBEG</strong>
+          <span>Women Empowerment</span>
+        </div>
+      </div>
+
+      <p>
+        Promoting empowerment, opportunity and sustainable
+        community development.
+      </p>
+
+      <div class="footer-links">
+        <a href="index.html">Homepage</a>
+        <a href="index.html#about">About Us</a>
+        <a href="index.html#programmes">Programmes</a>
+        <a href="index.html#contact">Contact</a>
+      </div>
+
+      <div class="footer-bottom">
+        <span>
+          &copy; <span id="currentYear"></span> IAWBEG.
+          All rights reserved.
+        </span>
+
+        <span>
+          Official Verification Portal
+          <i class="fa-solid fa-shield-check"></i>
+        </span>
+      </div>
+
+    </div>
+
+  </footer>
+
+
+  <!-- WhatsApp Floating Contact -->
+
+  <a
+    href="https://wa.me/2347014879905?text=Hello%20IAWBEG%20Programme%20Manager%2C%20I%20need%20assistance."
+    class="floating-whatsapp"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Contact IAWBEG on WhatsApp"
+  >
+    <i class="fa-brands fa-whatsapp"></i>
+  </a>
+
+
+  <!-- Verification JavaScript -->
+  <script type="module" src="app.js"></script>
+
+</body>
+</html>
