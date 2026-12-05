@@ -1,10 +1,19 @@
 
 /* ============================================================
-   IAWBEG — COMPLETE PUBLIC VERIFICATION SYSTEM
+   IAWBEG — PUBLIC APPLICANT VERIFICATION SYSTEM
+   Complete Verification JavaScript
    Firebase + Firestore + QR Verification
-   Asian Languages + Automatic Location Detection
-   Currency Conversion + Print + Share
+   Asian Languages + Google Translation
+   Automatic Country + Currency + Time Zone
+   Grant Conversion + Print + Share
+
+   IMPORTANT:
+   Public applicant records are read from:
+   publicVerifications/{programmeId}
+
+   Private beneficiary records are never publicly queried.
    ============================================================ */
+
 
 // ============================================================
 // 1. FIREBASE IMPORTS
@@ -21,6 +30,7 @@ import {
   doc,
   getDoc
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
 
 // ============================================================
 // 2. FIREBASE CONFIGURATION
@@ -41,22 +51,32 @@ const app = getApps().length
 
 const db = getFirestore(app);
 
+
 // ============================================================
-// 3. ELEMENT HELPER
+// 3. GLOBAL VARIABLES
 // ============================================================
 
 const $ = id => document.getElementById(id);
 
 let applicantRecord = null;
+
 let exchangeRates = {};
+
 let visitorCountry = "";
 let visitorTimezone = "";
 let visitorCurrency = "GBP";
+
 let selectedCurrency = "GBP";
 
+let googleTranslateReady = false;
+
+
 // ============================================================
-// 4. ASIAN LANGUAGE SUPPORT
+// 4. ASIAN LANGUAGE LIBRARY
 // ============================================================
+
+// Google Translate language codes are used here.
+// Filipino uses "tl", not "fil".
 
 const SUPPORTED_LANGUAGES = [
   { code: "en", name: "English" },
@@ -64,7 +84,7 @@ const SUPPORTED_LANGUAGES = [
   // Southeast Asia
   { code: "id", name: "Indonesian" },
   { code: "ms", name: "Malay (Malaysia)" },
-  { code: "fil", name: "Filipino" },
+  { code: "tl", name: "Filipino" },
   { code: "th", name: "Thai" },
   { code: "vi", name: "Vietnamese" },
   { code: "km", name: "Khmer (Cambodia)" },
@@ -91,23 +111,26 @@ const SUPPORTED_LANGUAGES = [
   { code: "pa", name: "Punjabi" },
   { code: "ne", name: "Nepali" },
   { code: "si", name: "Sinhala" },
-  { code: "ps", name: "Pashto" },
-  { code: "fa", name: "Persian" },
 
-  // Central and West Asia
+  // Central Asia
   { code: "uz", name: "Uzbek" },
   { code: "kk", name: "Kazakh" },
   { code: "ky", name: "Kyrgyz" },
   { code: "tg", name: "Tajik" },
   { code: "tk", name: "Turkmen" },
+
+  // West Asia
   { code: "az", name: "Azerbaijani" },
   { code: "tr", name: "Turkish" },
+  { code: "fa", name: "Persian" },
+  { code: "ps", name: "Pashto" },
   { code: "ar", name: "Arabic" },
   { code: "he", name: "Hebrew" }
 ];
 
+
 // ============================================================
-// 5. COUNTRY TO LANGUAGE MAPPING
+// 5. AUTOMATIC COUNTRY LANGUAGE DETECTION
 // ============================================================
 
 const COUNTRY_LANGUAGE = {
@@ -118,11 +141,13 @@ const COUNTRY_LANGUAGE = {
   GB: "en",
   US: "en",
   AU: "en",
+  CA: "en",
+  NZ: "en",
 
   ID: "id",
   MY: "ms",
   SG: "en",
-  PH: "fil",
+  PH: "tl",
   TH: "th",
   VN: "vi",
   KH: "km",
@@ -166,15 +191,16 @@ const COUNTRY_LANGUAGE = {
   LB: "ar"
 };
 
+
 // ============================================================
-// 6. CURRENCY NAMES
+// 6. CURRENCY DATABASE
 // ============================================================
 
 const CURRENCY_NAMES = {
   GBP: "British Pound",
   NGN: "Nigerian Naira",
   USD: "US Dollar",
-  EUR: "Euro",
+
   IDR: "Indonesian Rupiah",
   MYR: "Malaysian Ringgit",
   PHP: "Philippine Peso",
@@ -185,26 +211,31 @@ const CURRENCY_NAMES = {
   MMK: "Myanmar Kyat",
   KHR: "Cambodian Riel",
   LAK: "Lao Kip",
+
   JPY: "Japanese Yen",
   KRW: "South Korean Won",
   CNY: "Chinese Yuan",
-  TWD: "New Taiwan Dollar",
+  TWD: "Taiwan Dollar",
   MNT: "Mongolian Tugrik",
+
   INR: "Indian Rupee",
   BDT: "Bangladeshi Taka",
   PKR: "Pakistani Rupee",
   LKR: "Sri Lankan Rupee",
   NPR: "Nepalese Rupee",
   AFN: "Afghan Afghani",
+
   UZS: "Uzbekistani Som",
   KZT: "Kazakhstani Tenge",
   KGS: "Kyrgyzstani Som",
   TJS: "Tajikistani Somoni",
   TMT: "Turkmenistani Manat",
+
   AZN: "Azerbaijani Manat",
   TRY: "Turkish Lira",
   IRR: "Iranian Rial",
   ILS: "Israeli Shekel",
+
   AED: "UAE Dirham",
   SAR: "Saudi Riyal",
   QAR: "Qatari Riyal",
@@ -213,35 +244,52 @@ const CURRENCY_NAMES = {
   OMR: "Omani Rial",
   JOD: "Jordanian Dinar",
   IQD: "Iraqi Dinar",
+
   GHS: "Ghanaian Cedi",
   KES: "Kenyan Shilling",
   ZAR: "South African Rand",
+  XOF: "West African CFA Franc",
+  XAF: "Central African CFA Franc",
+
+  EUR: "Euro",
   CAD: "Canadian Dollar",
   AUD: "Australian Dollar",
   NZD: "New Zealand Dollar"
 };
 
+
 // ============================================================
-// 7. GENERAL HELPERS
+// 7. GENERAL FUNCTIONS
 // ============================================================
 
 function setText(id, value) {
   const element = $(id);
-  if (element) element.textContent = value ?? "";
+
+  if (element) {
+    element.textContent = value ?? "";
+  }
 }
 
 function showElement(id) {
   const element = $(id);
-  if (element) element.classList.remove("hidden");
+
+  if (element) {
+    element.classList.remove("hidden");
+  }
 }
 
 function hideElement(id) {
   const element = $(id);
-  if (element) element.classList.add("hidden");
+
+  if (element) {
+    element.classList.add("hidden");
+  }
 }
 
 function getProgrammeId() {
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(
+    window.location.search
+  );
 
   return (
     params.get("id") ||
@@ -255,7 +303,7 @@ function formatDate(value) {
 
   let date;
 
-  if (value?.toDate) {
+  if (value && typeof value.toDate === "function") {
     date = value.toDate();
   } else {
     date = new Date(value);
@@ -296,12 +344,14 @@ function formatCurrency(amount, currency) {
   }
 }
 
+
 // ============================================================
 // 8. VERIFICATION PAGE STATES
 // ============================================================
 
 function showLoading() {
   showElement("verificationLoading");
+
   hideElement("verificationNotFound");
   hideElement("verificationErrorMessage");
   hideElement("verificationResult");
@@ -311,6 +361,7 @@ function showNotFound() {
   hideElement("verificationLoading");
   hideElement("verificationResult");
   hideElement("verificationErrorMessage");
+
   showElement("verificationNotFound");
 }
 
@@ -318,18 +369,26 @@ function showError(message) {
   hideElement("verificationLoading");
   hideElement("verificationResult");
   hideElement("verificationNotFound");
+
   showElement("verificationErrorMessage");
 
-  setText("verificationErrorMessage", message);
+  setText(
+    "verificationErrorMessage",
+    message
+  );
 }
 
+
 // ============================================================
-// 9. AUTOMATIC COUNTRY AND TIME-ZONE DETECTION
+// 9. LOCATION AND TIME-ZONE DETECTION
 // ============================================================
 
 async function detectVisitorLocation() {
   try {
-    const response = await fetch("https://ipwho.is/");
+    const response = await fetch(
+      "https://ipwho.is/",
+      { cache: "no-store" }
+    );
 
     if (!response.ok) {
       throw new Error("Location service unavailable");
@@ -342,11 +401,18 @@ async function detectVisitorLocation() {
     }
 
     visitorCountry = data.country_code || "";
-    visitorTimezone = data.timezone?.id || "";
-    visitorCurrency = data.currency?.code || "GBP";
+
+    visitorTimezone =
+      data.timezone?.id || "";
+
+    visitorCurrency =
+      data.currency?.code || "GBP";
 
   } catch (error) {
-    console.warn("Location detection:", error);
+    console.warn(
+      "Automatic location detection unavailable:",
+      error
+    );
 
     visitorTimezone =
       Intl.DateTimeFormat().resolvedOptions().timeZone || "";
@@ -354,92 +420,225 @@ async function detectVisitorLocation() {
     visitorCurrency = "GBP";
   }
 
-  if (!visitorCurrency) visitorCurrency = "GBP";
+  if (!visitorCurrency) {
+    visitorCurrency = "GBP";
+  }
 
   selectedCurrency = visitorCurrency;
 
   updateVisitorTime();
+
   populateCurrencySelector();
-  updateAutomaticLanguage();
+
+  applyAutomaticLanguage();
 }
 
 function updateVisitorTime() {
   const now = new Date();
 
-  const localTime = visitorTimezone
-    ? now.toLocaleString("en-GB", {
-        timeZone: visitorTimezone
-      })
-    : now.toLocaleString();
+  let localTime;
+
+  try {
+    localTime = visitorTimezone
+      ? now.toLocaleString("en-GB", {
+          timeZone: visitorTimezone
+        })
+      : now.toLocaleString("en-GB");
+  } catch {
+    localTime = now.toLocaleString("en-GB");
+  }
 
   setText(
     "verificationTimestamp",
-    `Your local time: ${localTime}${visitorTimezone ? ` (${visitorTimezone})` : ""}`
+    `Your local time: ${localTime}` +
+    (visitorTimezone ? ` (${visitorTimezone})` : "")
   );
 }
 
+
 // ============================================================
-// 10. AUTOMATIC LANGUAGE SELECTION
+// 10. LANGUAGE PREFERENCE
 // ============================================================
 
-function getPreferredLanguage() {
-  const saved = localStorage.getItem(
+function getSavedLanguage() {
+  return localStorage.getItem(
     "iawbeg_preferred_language"
   );
+}
 
+function getAutomaticLanguage() {
   if (
-    saved &&
-    SUPPORTED_LANGUAGES.some(item => item.code === saved)
+    visitorCountry &&
+    COUNTRY_LANGUAGE[visitorCountry]
   ) {
-    return saved;
-  }
-
-  if (visitorCountry && COUNTRY_LANGUAGE[visitorCountry]) {
     return COUNTRY_LANGUAGE[visitorCountry];
   }
 
-  const browserLanguage = navigator.language || "en";
+  const browserLanguage =
+    navigator.language || "en";
 
-  const match = SUPPORTED_LANGUAGES.find(item =>
-    browserLanguage.toLowerCase().startsWith(
-      item.code.toLowerCase().split("-")[0]
-    )
+  const languageCode =
+    browserLanguage.split("-")[0].toLowerCase();
+
+  const match = SUPPORTED_LANGUAGES.find(
+    language =>
+      language.code.toLowerCase().split("-")[0] ===
+      languageCode
   );
 
   return match?.code || "en";
 }
 
+function getPreferredLanguage() {
+  const saved = getSavedLanguage();
+
+  if (
+    saved &&
+    SUPPORTED_LANGUAGES.some(
+      language => language.code === saved
+    )
+  ) {
+    return saved;
+  }
+
+  return getAutomaticLanguage();
+}
+
+
 // ============================================================
-// 11. LANGUAGE SELECTOR
+// 11. GOOGLE TRANSLATE COOKIE MANAGEMENT
+// ============================================================
+
+function getTranslateCookie() {
+  const match = document.cookie.match(
+    /(?:^|;\s*)googtrans=([^;]+)/
+  );
+
+  if (!match) return "";
+
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
+function setTranslateCookie(language) {
+  const value = language === "en"
+    ? ""
+    : `/en/${language}`;
+
+  const secure = location.protocol === "https:"
+    ? "; Secure"
+    : "";
+
+  document.cookie =
+    `googtrans=${value}; path=/; max-age=${language === "en" ? 0 : 31536000}; SameSite=Lax${secure}`;
+
+  // Also set the cookie for the current hostname's
+  // parent domain where possible.
+  const hostname = location.hostname;
+
+  if (
+    hostname &&
+    hostname !== "localhost" &&
+    hostname.includes(".")
+  ) {
+    const parts = hostname.split(".");
+
+    const parentDomain = "." +
+      parts.slice(-2).join(".");
+
+    document.cookie =
+      `googtrans=${value}; path=/; domain=${parentDomain}; max-age=${language === "en" ? 0 : 31536000}; SameSite=Lax${secure}`;
+  }
+}
+
+function applyAutomaticLanguage() {
+  const language = getPreferredLanguage();
+
+  createLanguageSelector();
+
+  const selector = $("verificationLanguageSelector");
+
+  if (selector) {
+    selector.value = language;
+  }
+
+  const currentCookie = getTranslateCookie();
+
+  const expectedCookie = language === "en"
+    ? ""
+    : `/en/${language}`;
+
+  if (currentCookie !== expectedCookie) {
+    setTranslateCookie(language);
+
+    // Reload only when the translation preference
+    // actually changes.
+    if (sessionStorage.getItem("iawbeg_language_reload") !== language) {
+      sessionStorage.setItem(
+        "iawbeg_language_reload",
+        language
+      );
+
+      window.location.reload();
+      return;
+    }
+  }
+
+  sessionStorage.removeItem("iawbeg_language_reload");
+
+  if (language !== "en") {
+    translatePage(language);
+  }
+}
+
+
+// ============================================================
+// 12. LANGUAGE SELECTOR
 // ============================================================
 
 function createLanguageSelector() {
-  const navigation = document.querySelector(
-    ".verification-navigation"
-  );
-
-  if (!navigation || $("verificationLanguageSelector")) {
+  if ($("verificationLanguageSelector")) {
     return;
   }
 
+  const navigation =
+    document.querySelector(
+      ".verification-navigation"
+    ) ||
+    document.querySelector("nav") ||
+    document.querySelector("header") ||
+    document.body;
+
   const wrapper = document.createElement("div");
 
-  wrapper.className = "verification-language-wrapper";
+  wrapper.className =
+    "verification-language-wrapper";
 
   const label = document.createElement("label");
 
   label.textContent = "Language";
-  label.htmlFor = "verificationLanguageSelector";
+
+  label.htmlFor =
+    "verificationLanguageSelector";
 
   const selector = document.createElement("select");
 
-  selector.id = "verificationLanguageSelector";
-  selector.setAttribute("aria-label", "Choose language");
+  selector.id =
+    "verificationLanguageSelector";
+
+  selector.setAttribute(
+    "aria-label",
+    "Select verification page language"
+  );
 
   SUPPORTED_LANGUAGES.forEach(language => {
     const option = document.createElement("option");
 
     option.value = language.code;
+
     option.textContent = language.name;
 
     selector.appendChild(option);
@@ -455,7 +654,11 @@ function createLanguageSelector() {
       language
     );
 
-    translatePage(language);
+    setTranslateCookie(language);
+
+    // The translation widget reads its language
+    // preference when the page loads.
+    window.location.reload();
   });
 
   wrapper.appendChild(label);
@@ -464,51 +667,60 @@ function createLanguageSelector() {
   navigation.appendChild(wrapper);
 }
 
-function updateAutomaticLanguage() {
-  createLanguageSelector();
-
-  const selector = $("verificationLanguageSelector");
-
-  if (selector) {
-    selector.value = getPreferredLanguage();
-  }
-
-  translatePage(getPreferredLanguage());
-}
 
 // ============================================================
-// 12. GOOGLE TRANSLATE
+// 13. GOOGLE TRANSLATE INITIALIZATION
 // ============================================================
 
 window.googleTranslateElementInit = function () {
-  if (!window.google?.translate) return;
+  if (
+    !window.google ||
+    !window.google.translate
+  ) {
+    return;
+  }
 
-  new window.google.translate.TranslateElement(
-    {
-      pageLanguage: "en",
-      includedLanguages: [
-        "en", "id", "ms", "fil", "th", "vi",
-        "km", "lo", "my", "ja", "ko", "zh-CN",
-        "zh-TW", "mn", "hi", "bn", "ur", "ta",
-        "te", "ml", "kn", "gu", "mr", "pa",
-        "ne", "si", "ps", "fa", "uz", "kk",
-        "ky", "tg", "tk", "az", "tr", "ar", "he"
-      ].join(","),
-      autoDisplay: false
-    },
-    "google_translate_element"
-  );
+  try {
+    new window.google.translate.TranslateElement(
+      {
+        pageLanguage: "en",
 
-  setTimeout(() => {
-    translatePage(getPreferredLanguage());
-  }, 1200);
+        includedLanguages: SUPPORTED_LANGUAGES
+          .map(language => language.code)
+          .filter(code => code !== "en")
+          .join(","),
+
+        autoDisplay: false
+      },
+
+      "google_translate_element"
+    );
+
+    googleTranslateReady = true;
+
+    setTimeout(() => {
+      const language = getPreferredLanguage();
+
+      if (language !== "en") {
+        translatePage(language);
+      }
+    }, 1500);
+
+  } catch (error) {
+    console.error(
+      "Google Translate initialization failed:",
+      error
+    );
+  }
 };
 
 function loadGoogleTranslate() {
   if (!$("google_translate_element")) {
-    const container = document.createElement("div");
+    const container =
+      document.createElement("div");
 
     container.id = "google_translate_element";
+
     container.style.display = "none";
 
     document.body.appendChild(container);
@@ -518,7 +730,9 @@ function loadGoogleTranslate() {
     document.querySelector(
       'script[src*="translate.google.com/translate_a/element.js"]'
     )
-  ) return;
+  ) {
+    return;
+  }
 
   const script = document.createElement("script");
 
@@ -527,31 +741,49 @@ function loadGoogleTranslate() {
 
   script.async = true;
 
+  script.onerror = () => {
+    console.error(
+      "Google Translate could not be loaded. Check internet access or browser restrictions."
+    );
+  };
+
   document.body.appendChild(script);
 }
 
 function translatePage(language) {
-  if (!language) return;
+  if (!language || language === "en") {
+    return;
+  }
 
-  const attempt = () => {
-    const combo = document.querySelector(".goog-te-combo");
+  let attempts = 0;
 
-    if (!combo) return false;
+  const tryTranslation = () => {
+    const combo =
+      document.querySelector(".goog-te-combo");
 
-    combo.value = language;
-    combo.dispatchEvent(new Event("change"));
+    if (combo) {
+      combo.value = language;
 
-    return true;
+      combo.dispatchEvent(
+        new Event("change", { bubbles: true })
+      );
+
+      return;
+    }
+
+    attempts++;
+
+    if (attempts < 10) {
+      setTimeout(tryTranslation, 700);
+    }
   };
 
-  if (!attempt()) {
-    setTimeout(attempt, 1000);
-    setTimeout(attempt, 2500);
-  }
+  tryTranslation();
 }
 
+
 // ============================================================
-// 13. CURRENCY SELECTOR
+// 14. CURRENCY SELECTOR
 // ============================================================
 
 function populateCurrencySelector() {
@@ -560,40 +792,51 @@ function populateCurrencySelector() {
   if (!selector) return;
 
   const existing = new Set(
-    Array.from(selector.options).map(option => option.value)
+    Array.from(selector.options).map(
+      option => option.value
+    )
   );
 
-  Object.entries(CURRENCY_NAMES).forEach(([code, name]) => {
-    if (existing.has(code)) return;
+  Object.entries(CURRENCY_NAMES).forEach(
+    ([code, name]) => {
+      if (existing.has(code)) return;
 
-    const option = document.createElement("option");
+      const option =
+        document.createElement("option");
 
-    option.value = code;
-    option.textContent = `${code} — ${name}`;
+      option.value = code;
 
-    selector.appendChild(option);
-  });
+      option.textContent =
+        `${code} — ${name}`;
 
-  selectedCurrency = CURRENCY_NAMES[visitorCurrency]
-    ? visitorCurrency
-    : "GBP";
+      selector.appendChild(option);
+    }
+  );
+
+  selectedCurrency =
+    CURRENCY_NAMES[visitorCurrency]
+      ? visitorCurrency
+      : "GBP";
 
   selector.value = selectedCurrency;
 
   selector.onchange = () => {
     selectedCurrency = selector.value;
+
     updateConvertedGrant();
   };
 }
 
+
 // ============================================================
-// 14. EXCHANGE RATE SERVICE
+// 15. EXCHANGE RATE API
 // ============================================================
 
 async function loadExchangeRates() {
   try {
     const response = await fetch(
-      "https://open.er-api.com/v6/latest/GBP"
+      "https://open.er-api.com/v6/latest/GBP",
+      { cache: "no-store" }
     );
 
     if (!response.ok) {
@@ -612,11 +855,15 @@ async function loadExchangeRates() {
 
     setText(
       "exchangeRateInformation",
-      `Indicative exchange rates. Last updated: ${data.time_last_update_utc || "Latest available rate"}`
+      "Indicative exchange rates. Last updated: " +
+      (data.time_last_update_utc || "Latest available rate")
     );
 
   } catch (error) {
-    console.warn("Exchange rate error:", error);
+    console.warn(
+      "Currency conversion unavailable:",
+      error
+    );
 
     setText(
       "exchangeRateInformation",
@@ -625,8 +872,9 @@ async function loadExchangeRates() {
   }
 }
 
+
 // ============================================================
-// 15. DISPLAY CONVERTED GRANT
+// 16. GRANT CURRENCY CONVERSION
 // ============================================================
 
 function updateConvertedGrant() {
@@ -655,7 +903,9 @@ function updateConvertedGrant() {
     return;
   }
 
-  const rate = Number(exchangeRates[selectedCurrency]);
+  const rate = Number(
+    exchangeRates[selectedCurrency]
+  );
 
   if (!Number.isFinite(rate) || rate <= 0) {
     setText(
@@ -666,37 +916,56 @@ function updateConvertedGrant() {
     return;
   }
 
+  const convertedAmount = amount * rate;
+
   setText(
     "convertedGrantAmount",
-    formatCurrency(amount * rate, selectedCurrency)
+    formatCurrency(
+      convertedAmount,
+      selectedCurrency
+    )
   );
 }
 
+
 // ============================================================
-// 16. APPROVAL VALIDATION
+// 17. APPROVAL VALIDATION
 // ============================================================
 
 function isApproved(record) {
   return (
     record.approved === true &&
-    String(record.status || "").toUpperCase() === "APPROVED" &&
-    String(record.grantStatus || "").toUpperCase() === "APPROVED" &&
+
+    String(record.status || "").toUpperCase() ===
+      "APPROVED" &&
+
+    String(record.grantStatus || "").toUpperCase() ===
+      "APPROVED" &&
+
     record.publiclyVerifiable === true
   );
 }
 
+
 // ============================================================
-// 17. APPLICANT PHOTO
+// 18. APPLICANT PHOTOGRAPH
 // ============================================================
 
 function displayApplicantPhoto(photo) {
   const image = $("applicantPhoto");
-  const placeholder = $("applicantPhotoPlaceholder");
+
+  const placeholder =
+    $("applicantPhotoPlaceholder");
 
   if (!image) return;
 
-  if (photo && typeof photo === "string") {
+  if (
+    photo &&
+    typeof photo === "string" &&
+    /^https:\/\//i.test(photo)
+  ) {
     image.src = photo;
+
     image.alt = "Applicant photograph";
 
     image.onload = () => {
@@ -717,6 +986,7 @@ function displayApplicantPhoto(photo) {
 
   } else {
     image.removeAttribute("src");
+
     image.style.display = "none";
 
     if (placeholder) {
@@ -725,8 +995,9 @@ function displayApplicantPhoto(photo) {
   }
 }
 
+
 // ============================================================
-// 18. DISPLAY APPLICANT INFORMATION
+// 19. DISPLAY VERIFIED APPLICANT
 // ============================================================
 
 function displayApplicant(record) {
@@ -737,11 +1008,14 @@ function displayApplicant(record) {
     record.beneficiaryName || "Not available"
   );
 
+  const location = [
+    record.stateProvince,
+    record.country
+  ].filter(Boolean).join(", ");
+
   setText(
     "applicantLocation",
-    [record.stateProvince, record.country]
-      .filter(Boolean)
-      .join(", ") || "Location not available"
+    location || "Location not available"
   );
 
   setText(
@@ -754,7 +1028,10 @@ function displayApplicant(record) {
     "IAWBEG Approved Beneficiary Programme"
   );
 
-  setText("applicantApprovalStatus", "APPROVED");
+  setText(
+    "applicantApprovalStatus",
+    "APPROVED"
+  );
 
   setText(
     "applicantCountry",
@@ -792,13 +1069,17 @@ function displayApplicant(record) {
   updateConvertedGrant();
 
   hideElement("verificationLoading");
+
   hideElement("verificationNotFound");
+
   hideElement("verificationErrorMessage");
+
   showElement("verificationResult");
 }
 
+
 // ============================================================
-// 19. FIRESTORE PUBLIC VERIFICATION
+// 20. FIRESTORE VERIFICATION
 // ============================================================
 
 async function verifyApplicant() {
@@ -838,7 +1119,10 @@ async function verifyApplicant() {
     displayApplicant(record);
 
   } catch (error) {
-    console.error("Applicant verification failed:", error);
+    console.error(
+      "Applicant verification failed:",
+      error
+    );
 
     showError(
       "Unable to connect to the verification service. Please check your internet connection and try again."
@@ -846,8 +1130,9 @@ async function verifyApplicant() {
   }
 }
 
+
 // ============================================================
-// 20. PRINT BUTTON
+// 21. PRINT VERIFICATION
 // ============================================================
 
 function setupPrintButton() {
@@ -860,8 +1145,9 @@ function setupPrintButton() {
   });
 }
 
+
 // ============================================================
-// 21. SHARE BUTTON
+// 22. SHARE VERIFICATION
 // ============================================================
 
 function setupShareButton() {
@@ -869,75 +1155,97 @@ function setupShareButton() {
 
   if (!button) return;
 
-  button.addEventListener("click", async () => {
-    const url = window.location.href;
+  button.addEventListener(
+    "click",
+    async () => {
+      const url = window.location.href;
 
-    const name =
-      applicantRecord?.beneficiaryName ||
-      "IAWBEG Applicant";
+      const name =
+        applicantRecord?.beneficiaryName ||
+        "IAWBEG Applicant";
 
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: "IAWBEG Applicant Verification",
-          text: `Verify the IAWBEG applicant record for ${name}.`,
-          url
-        });
+      try {
+        if (navigator.share) {
+          await navigator.share({
+            title: "IAWBEG Applicant Verification",
 
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
+            text:
+              `Verify the IAWBEG applicant record for ${name}.`,
 
-        const originalText = button.textContent;
+            url
+          });
 
-        button.textContent = "Link Copied";
+        } else if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url);
 
-        setTimeout(() => {
-          button.textContent = originalText;
-        }, 2500);
+          const originalText = button.textContent;
 
-      } else {
-        window.prompt("Copy verification link:", url);
-      }
+          button.textContent = "Link Copied";
 
-    } catch (error) {
-      if (error.name !== "AbortError") {
-        console.error("Sharing failed:", error);
+          setTimeout(() => {
+            button.textContent = originalText;
+          }, 2500);
+
+        } else {
+          window.prompt(
+            "Copy this verification link:",
+            url
+          );
+        }
+
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error(
+            "Sharing failed:",
+            error
+          );
+        }
       }
     }
-  });
+  );
 }
 
+
 // ============================================================
-// 22. CURRENT YEAR
+// 23. CURRENT YEAR
 // ============================================================
 
 function updateCurrentYear() {
-  setText("currentYear", new Date().getFullYear());
+  setText(
+    "currentYear",
+    new Date().getFullYear()
+  );
 }
 
+
 // ============================================================
-// 23. INITIALIZE VERIFICATION PAGE
+// 24. INITIALIZE VERIFICATION PAGE
 // ============================================================
 
 async function initializeVerificationPage() {
   updateCurrentYear();
 
   setupPrintButton();
+
   setupShareButton();
 
   createLanguageSelector();
+
   loadGoogleTranslate();
 
+  // Load location and exchange rates.
   await Promise.allSettled([
     detectVisitorLocation(),
     loadExchangeRates()
   ]);
 
+  // Load the public applicant verification record.
   await verifyApplicant();
 }
 
+
 // ============================================================
-// 24. START SYSTEM
+// 25. START SYSTEM
 // ============================================================
 
 document.addEventListener(
