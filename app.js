@@ -3,7 +3,8 @@
    IAWBEG PUBLIC WEBSITE
    Firebase + Live Homepage + Mobile Menu
    Automatic Country, Language, Currency and Time Zone
-   Updated for grant-df006 Firebase project
+   Updated: Separate Applicant Announcements and Stories
+   Firebase project: grant-df006
    ========================================================= */
 
 import {
@@ -651,47 +652,53 @@ function setupNavigation() {
 }
 
 /* =========================================================
-   9. APPROVED APPLICANTS
+   9. APPROVED APPLICANT CLASSIFICATION
    ========================================================= */
+
+/*
+   IMPORTANT:
+
+   Only the admin's explicit homepage announcement type
+   is allowed into the Approved Applicants section.
+
+   Ordinary stories, encouragement posts and updates
+   must not be classified as applicant announcements.
+
+   The admin software should save applicant announcements
+   with:
+
+   type: "homepage"
+   published: true
+*/
 
 const applicantsContainer = $("#approvedApplicantsList");
 const applicantsDots = $("#applicantsDots");
 
 let applicantRefreshTimer = null;
 
-/*
-   Admin homepage announcements use:
-   type: "homepage"
-
-   Other recognised applicant records are supported
-   for compatibility with older published records.
-*/
-
 function isApplicantAnnouncement(data) {
-  const type = String(
-    data.type || data.category || ""
-  ).toLowerCase();
+  const type = String(data.type || "")
+    .trim()
+    .toLowerCase();
 
-  if (type === "homepage") return true;
-
-  if (
-    type.includes("applicant") ||
-    type.includes("beneficiar")
-  ) {
-    return true;
+  // Do not guess based on words or the presence of fields.
+  if (type !== "homepage") {
+    return false;
   }
 
-  return Boolean(
-    getValue(data, [
-      "programmeId",
-      "applicantName",
-      "beneficiaryName",
-      "fullName",
-      "applicant.fullName",
-      "profileToken",
-      "verificationToken"
-    ])
-  );
+  // Require actual applicant information as an additional check.
+  const applicantName = getValue(data, [
+    "beneficiaryName",
+    "applicantName",
+    "fullName",
+    "applicant.fullName"
+  ]);
+
+  const programmeId = getValue(data, [
+    "programmeId"
+  ]);
+
+  return Boolean(applicantName || programmeId);
 }
 
 /* =========================================================
@@ -699,8 +706,6 @@ function isApplicantAnnouncement(data) {
    ========================================================= */
 
 function getApplicantCard(data) {
-
-  // Correct fields from the administration software.
   const name = getValue(data, [
     "beneficiaryName",
     "applicant.fullName",
@@ -748,7 +753,6 @@ function getApplicantCard(data) {
     "applicant.grantAmountGBP"
   ]);
 
-  // Correct admin field: localGrantAmount.
   const localAmount = getValue(data, [
     "localGrantAmount",
     "localAmount",
@@ -787,18 +791,11 @@ function getApplicantCard(data) {
 
   let verificationURL = suppliedVerificationURL;
 
-  /*
-     The admin software uses programmeId.
-     The public verification page uses:
-     verification.html?id=PROGRAMME_ID
-  */
-
   if (!verificationURL && programmeId) {
     verificationURL =
       `${window.location.origin}/verification.html?id=${encodeURIComponent(programmeId)}`;
   }
 
-  // Compatibility for older token-based records.
   if (!verificationURL && token) {
     verificationURL =
       `${window.location.origin}/verification.html?id=${encodeURIComponent(token)}`;
@@ -1033,8 +1030,16 @@ function renderApplicants(records) {
 }
 
 /* =========================================================
-   14. PUBLIC STORIES
+   14. PUBLIC STORIES AND ENCOURAGEMENT POSTS
    ========================================================= */
+
+/*
+   Every published publicStories document that is NOT
+   explicitly marked type: "homepage" is treated as a
+   regular public story or encouragement post.
+
+   Story posts are rendered independently from applicants.
+*/
 
 const storiesContainer = $("#publicStoriesList");
 
@@ -1073,13 +1078,19 @@ function getStoryCard(data) {
 
   const imageHTML = image
     ? `
-      <img
-        src="${escapeHTML(image)}"
-        alt="${escapeHTML(title)}"
-        loading="lazy"
-      >
+      <div class="story-card-image">
+        <img
+          src="${escapeHTML(image)}"
+          alt="${escapeHTML(title)}"
+          loading="lazy"
+        >
+      </div>
     `
-    : "";
+    : `
+      <div class="story-card-image story-card-image-placeholder">
+        <span>IAWBEG</span>
+      </div>
+    `;
 
   return `
     <article class="story-card">
@@ -1156,17 +1167,6 @@ function showHomepageError(message) {
 let homepageUnsubscribe = null;
 
 function loadHomepageContent() {
-
-  /*
-     Read only published public announcements.
-
-     Admin software writes to:
-     grant-df006 / publicStories
-
-     Public Firestore rules must allow reading documents
-     where published == true.
-  */
-
   const publicStoriesQuery = query(
     collection(db, "publicStories"),
     where("published", "==", true)
@@ -1180,13 +1180,12 @@ function loadHomepageContent() {
     publicStoriesQuery,
 
     (snapshot) => {
-
       const records = snapshot.docs.map((document) => ({
         id: document.id,
         ...document.data()
       }));
 
-      // Newest announcements appear first.
+      // Sort newest posts first.
       records.sort((a, b) => {
         const dateA = getValue(a, [
           "publishedAt",
@@ -1205,19 +1204,30 @@ function loadHomepageContent() {
         return getTimestamp(dateB) - getTimestamp(dateA);
       });
 
-      // Admin homepage announcements.
+      /*
+         STRICT SEPARATION:
+
+         Applicants:
+         type === "homepage" AND applicant information exists.
+
+         Stories:
+         Everything else that is published.
+
+         A story cannot enter the applicant section simply
+         because its text contains "beneficiary" or because
+         it has an image, title, or programme-related wording.
+      */
+
       const applicantAnnouncements = records.filter(
         (record) => isApplicantAnnouncement(record)
       );
 
-      // Ordinary public stories and updates.
       const publicStories = records.filter(
         (record) => !isApplicantAnnouncement(record)
       );
 
       renderApplicants(applicantAnnouncements);
       renderStories(publicStories);
-
     },
 
     (error) => {
@@ -1245,7 +1255,6 @@ function startApplicantAutoSlide() {
   }
 
   applicantRefreshTimer = setInterval(() => {
-
     const cards = applicantsContainer.querySelectorAll(
       ".applicant-card"
     );
@@ -1275,7 +1284,6 @@ function startApplicantAutoSlide() {
         behavior: "smooth"
       });
     }
-
   }, 5000);
 }
 
@@ -1285,9 +1293,7 @@ function startApplicantAutoSlide() {
 
 function setupSmoothLinks() {
   document.querySelectorAll('a[href^="#"]').forEach((link) => {
-
     link.addEventListener("click", (event) => {
-
       const targetID = link.getAttribute("href");
 
       if (!targetID || targetID === "#") return;
@@ -1308,9 +1314,7 @@ function setupSmoothLinks() {
         behavior: "smooth",
         block: "start"
       });
-
     });
-
   });
 }
 
@@ -1331,7 +1335,6 @@ function setupCurrentYear() {
    ========================================================= */
 
 function initializeHomepage() {
-
   setupNavigation();
 
   setupSmoothLinks();
@@ -1342,15 +1345,14 @@ function initializeHomepage() {
 
   setupCurrentYear();
 
-  // Live Firebase homepage updates.
+  // Load live Firebase homepage content.
   loadHomepageContent();
 
-  // Automatic applicant slider.
+  // Start applicant slider.
   startApplicantAutoSlide();
 
-  // Visitor location and language.
+  // Detect visitor country, currency and language.
   detectVisitorLocation();
-
 }
 
 // Start the website.
