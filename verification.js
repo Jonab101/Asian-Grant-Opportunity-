@@ -1,6 +1,7 @@
 
 /* ============================================================
    IAWBEG — PUBLIC APPLICANT VERIFICATION SYSTEM
+   Complete Updated JavaScript
    Firebase + Firestore + QR Verification
    Automatic Asian Country, Currency and Time Zone
    Google Translation + Grant Currency Conversion
@@ -15,8 +16,16 @@
    Currency: IDR
 
    SECURITY:
-   This public page reads ONLY publicVerifications.
-   It never queries the private beneficiaries collection.
+   Reads ONLY publicVerifications.
+   Never queries the private beneficiaries collection.
+
+   IMPORTANT FIXES:
+   - Correctly removes the CSS .hidden class.
+   - Prevents endless loading when external services are slow.
+   - Preserves the verification HTML structure.
+   - Displays applicant photos correctly.
+   - Validates the public applicant record.
+   - Keeps the selected Asian timezone independent of language.
    ============================================================ */
 
 
@@ -50,15 +59,16 @@ const firebaseConfig = {
   appId: "1:872639196824:web:4ede52df00a34ccad72aed"
 };
 
-const app = getApps().length
-  ? getApp()
-  : initializeApp(firebaseConfig);
+const existingApp = getApps().find(
+  item => item.name === "[DEFAULT]"
+);
 
+const app = existingApp || initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 
 /* ============================================================
-   3. GLOBAL VARIABLES
+   3. GLOBAL CONFIGURATION
    ============================================================ */
 
 const DEFAULT_COUNTRY = "ID";
@@ -69,14 +79,21 @@ const BASE_CURRENCY = "GBP";
 const EXCHANGE_RATE_URL =
   "https://open.er-api.com/v6/latest/GBP";
 
+const LOCATION_URL = "https://ipwho.is/";
+
+const FIRESTORE_TIMEOUT = 15000;
+const NETWORK_TIMEOUT = 8000;
+
 let applicantRecord = null;
 let visitorCountry = null;
+
 let visitorTimezone = DEFAULT_TIMEZONE;
 let visitorCurrency = DEFAULT_CURRENCY;
 let visitorLocale = "id-ID";
 
 let exchangeRates = {};
 let selectedLanguage = "id";
+
 let clockInterval = null;
 let currentProgrammeId = null;
 let locationPromise = null;
@@ -413,7 +430,7 @@ const ASIAN_COUNTRIES = {
 
 
 /* ============================================================
-   5. COUNTRY NAME AND CODE NORMALIZATION
+   5. COUNTRY NORMALIZATION
    ============================================================ */
 
 const COUNTRY_ALIASES = {
@@ -476,16 +493,17 @@ function normalizeCountryCode(value) {
   const input = String(value).trim();
   const upper = input.toUpperCase();
 
-  if (ASIAN_COUNTRIES[upper]) return upper;
+  if (ASIAN_COUNTRIES[upper]) {
+    return upper;
+  }
 
-  const normalized = input.toLowerCase();
-
-  return COUNTRY_ALIASES[normalized] || DEFAULT_COUNTRY;
+  return COUNTRY_ALIASES[input.toLowerCase()] ||
+    DEFAULT_COUNTRY;
 }
 
 
 /* ============================================================
-   6. APPLY COUNTRY, TIME ZONE AND CURRENCY
+   6. COUNTRY, TIMEZONE AND CURRENCY
    ============================================================ */
 
 function applyAsianCountry(countryCode) {
@@ -509,7 +527,26 @@ function applyAsianCountry(countryCode) {
 
 
 /* ============================================================
-   7. AUTOMATIC VISITOR LOCATION DETECTION
+   7. NETWORK TIMEOUT HELPER
+   ============================================================ */
+
+function fetchWithTimeout(url, options = {}, timeout = NETWORK_TIMEOUT) {
+  const controller = new AbortController();
+
+  const timer = setTimeout(
+    () => controller.abort(),
+    timeout
+  );
+
+  return fetch(url, {
+    ...options,
+    signal: controller.signal
+  }).finally(() => clearTimeout(timer));
+}
+
+
+/* ============================================================
+   8. AUTOMATIC VISITOR LOCATION
    ============================================================ */
 
 async function detectVisitorLocation() {
@@ -517,21 +554,11 @@ async function detectVisitorLocation() {
 
   locationPromise = (async () => {
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(
-        () => controller.abort(),
-        7000
+      const response = await fetchWithTimeout(
+        LOCATION_URL,
+        { cache: "no-store" },
+        NETWORK_TIMEOUT
       );
-
-      const response = await fetch(
-        "https://ipwho.is/",
-        {
-          cache: "no-store",
-          signal: controller.signal
-        }
-      );
-
-      clearTimeout(timeout);
 
       if (!response.ok) {
         throw new Error("Location service unavailable.");
@@ -540,22 +567,17 @@ async function detectVisitorLocation() {
       const data = await response.json();
 
       if (data.success === false) {
-        throw new Error("Location detection was unsuccessful.");
+        throw new Error("Location detection failed.");
       }
 
       const code = normalizeCountryCode(
         data.country_code || data.country
       );
 
-      // Only Asian country configurations are accepted.
-      const country =
-        ASIAN_COUNTRIES[code] ||
-        ASIAN_COUNTRIES[DEFAULT_COUNTRY];
-
-      applyAsianCountry(code);
+      const country = applyAsianCountry(code);
 
       console.log(
-        "Visitor country detected:",
+        "IAWBEG visitor country:",
         country.name
       );
 
@@ -563,7 +585,7 @@ async function detectVisitorLocation() {
 
     } catch (error) {
       console.warn(
-        "Visitor location detection failed. Using Indonesia.",
+        "Using default Asian country: Indonesia.",
         error
       );
 
@@ -576,7 +598,7 @@ async function detectVisitorLocation() {
 
 
 /* ============================================================
-   8. LANGUAGE CONFIGURATION
+   9. LANGUAGE CONFIGURATION
    ============================================================ */
 
 const LANGUAGES = [
@@ -660,7 +682,8 @@ const LANGUAGE_LOCALES = {
 };
 
 function getLocale() {
-  return LANGUAGE_LOCALES[selectedLanguage] || visitorLocale;
+  return LANGUAGE_LOCALES[selectedLanguage] ||
+    visitorLocale;
 }
 
 function getSavedLanguage() {
@@ -672,6 +695,11 @@ function getSavedLanguage() {
     return null;
   }
 }
+
+
+/* ============================================================
+   10. LANGUAGE SELECTOR
+   ============================================================ */
 
 function createLanguageSelector() {
   let selector = document.getElementById(
@@ -685,9 +713,7 @@ function createLanguageSelector() {
       document.querySelector(".verification-header");
 
     if (!container) {
-      console.warn(
-        "Language selector container was not found."
-      );
+      console.warn("Language selector container not found.");
       return null;
     }
 
@@ -702,8 +728,10 @@ function createLanguageSelector() {
 
   LANGUAGES.forEach(([code, name]) => {
     const option = document.createElement("option");
+
     option.value = code;
     option.textContent = name;
+
     selector.appendChild(option);
   });
 
@@ -729,10 +757,12 @@ function createLanguageSelector() {
         selectedLanguage
       );
     } catch (error) {
-      console.warn("Could not save language preference.", error);
+      console.warn("Language preference could not be saved.", error);
     }
 
     applyGoogleTranslation(selectedLanguage);
+
+    // Language changes formatting, not the selected timezone.
     updateVisitorTime();
     updateConvertedGrant();
   });
@@ -742,7 +772,7 @@ function createLanguageSelector() {
 
 
 /* ============================================================
-   9. GOOGLE TRANSLATE
+   11. GOOGLE TRANSLATION
    ============================================================ */
 
 function applyGoogleTranslation(language) {
@@ -788,7 +818,9 @@ window.googleTranslateElementInit = function () {
 };
 
 function loadGoogleTranslate() {
-  if (document.getElementById("google-translate-script")) return;
+  if (document.getElementById("google-translate-script")) {
+    return;
+  }
 
   let container = document.getElementById(
     "google_translate_element"
@@ -798,10 +830,12 @@ function loadGoogleTranslate() {
     container = document.createElement("div");
     container.id = "google_translate_element";
     container.style.display = "none";
+
     document.body.appendChild(container);
   }
 
   const script = document.createElement("script");
+
   script.id = "google-translate-script";
   script.src =
     "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
@@ -812,8 +846,56 @@ function loadGoogleTranslate() {
 
 
 /* ============================================================
-   10. AUTOMATIC CURRENCY SELECTOR
+   12. AUTOMATIC CURRENCY SELECTOR
    ============================================================ */
+
+const CURRENCY_NAMES = {
+  IDR: "Indonesian Rupiah",
+  MYR: "Malaysian Ringgit",
+  SGD: "Singapore Dollar",
+  PHP: "Philippine Peso",
+  THB: "Thai Baht",
+  VND: "Vietnamese Dong",
+  KHR: "Cambodian Riel",
+  LAK: "Lao Kip",
+  MMK: "Myanmar Kyat",
+  BND: "Brunei Dollar",
+  USD: "US Dollar",
+  JPY: "Japanese Yen",
+  KRW: "South Korean Won",
+  CNY: "Chinese Yuan",
+  TWD: "Taiwan Dollar",
+  HKD: "Hong Kong Dollar",
+  INR: "Indian Rupee",
+  PKR: "Pakistani Rupee",
+  BDT: "Bangladeshi Taka",
+  NPR: "Nepalese Rupee",
+  LKR: "Sri Lankan Rupee",
+  MVR: "Maldivian Rufiyaa",
+  BTN: "Bhutanese Ngultrum",
+  AFN: "Afghan Afghani",
+  IRR: "Iranian Rial",
+  IQD: "Iraqi Dinar",
+  SAR: "Saudi Riyal",
+  AED: "UAE Dirham",
+  QAR: "Qatari Riyal",
+  KWD: "Kuwaiti Dinar",
+  BHD: "Bahraini Dinar",
+  OMR: "Omani Rial",
+  YER: "Yemeni Rial",
+  JOD: "Jordanian Dinar",
+  LBP: "Lebanese Pound",
+  ILS: "Israeli Shekel",
+  TRY: "Turkish Lira",
+  KZT: "Kazakhstani Tenge",
+  UZS: "Uzbekistani Som",
+  KGS: "Kyrgyzstani Som",
+  TJS: "Tajikistani Somoni",
+  TMT: "Turkmenistani Manat",
+  AZN: "Azerbaijani Manat",
+  GEL: "Georgian Lari",
+  AMD: "Armenian Dram"
+};
 
 function populateCurrencySelector() {
   const selector = document.getElementById(
@@ -822,76 +904,31 @@ function populateCurrencySelector() {
 
   if (!selector) return;
 
-  const currencyNames = {
-    IDR: "Indonesian Rupiah",
-    MYR: "Malaysian Ringgit",
-    SGD: "Singapore Dollar",
-    PHP: "Philippine Peso",
-    THB: "Thai Baht",
-    VND: "Vietnamese Dong",
-    KHR: "Cambodian Riel",
-    LAK: "Lao Kip",
-    MMK: "Myanmar Kyat",
-    BND: "Brunei Dollar",
-    USD: "US Dollar",
-    JPY: "Japanese Yen",
-    KRW: "South Korean Won",
-    CNY: "Chinese Yuan",
-    TWD: "Taiwan Dollar",
-    HKD: "Hong Kong Dollar",
-    INR: "Indian Rupee",
-    PKR: "Pakistani Rupee",
-    BDT: "Bangladeshi Taka",
-    NPR: "Nepalese Rupee",
-    LKR: "Sri Lankan Rupee",
-    MVR: "Maldivian Rufiyaa",
-    BTN: "Bhutanese Ngultrum",
-    AFN: "Afghan Afghani",
-    IRR: "Iranian Rial",
-    IQD: "Iraqi Dinar",
-    SAR: "Saudi Riyal",
-    AED: "UAE Dirham",
-    QAR: "Qatari Riyal",
-    KWD: "Kuwaiti Dinar",
-    BHD: "Bahraini Dinar",
-    OMR: "Omani Rial",
-    YER: "Yemeni Rial",
-    JOD: "Jordanian Dinar",
-    LBP: "Lebanese Pound",
-    ILS: "Israeli Shekel",
-    TRY: "Turkish Lira",
-    KZT: "Kazakhstani Tenge",
-    UZS: "Uzbekistani Som",
-    KGS: "Kyrgyzstani Som",
-    TJS: "Tajikistani Somoni",
-    TMT: "Turkmenistani Manat",
-    AZN: "Azerbaijani Manat",
-    GEL: "Georgian Lari",
-    AMD: "Armenian Dram"
-  };
-
   selector.innerHTML = "";
 
   const option = document.createElement("option");
+
   option.value = visitorCurrency;
   option.textContent =
-    `${currencyNames[visitorCurrency] || visitorCurrency} (${visitorCurrency})`;
+    `${CURRENCY_NAMES[visitorCurrency] || visitorCurrency} (${visitorCurrency})`;
 
   selector.appendChild(option);
+
   selector.value = visitorCurrency;
   selector.disabled = true;
 }
 
 
 /* ============================================================
-   11. LOAD EXCHANGE RATES
+   13. EXCHANGE RATE LOADING
    ============================================================ */
 
 async function loadExchangeRates() {
   try {
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       EXCHANGE_RATE_URL,
-      { cache: "no-store" }
+      { cache: "no-store" },
+      NETWORK_TIMEOUT
     );
 
     if (!response.ok) {
@@ -917,14 +954,14 @@ async function loadExchangeRates() {
 
     if (info) {
       info.textContent =
-        "Currency conversion is temporarily unavailable.";
+        "Currency conversion is temporarily unavailable. Please try again later.";
     }
   }
 }
 
 
 /* ============================================================
-   12. CURRENCY FORMATTING
+   14. CURRENCY FORMATTING
    ============================================================ */
 
 function formatCurrency(amount, currency) {
@@ -941,6 +978,7 @@ function formatCurrency(amount, currency) {
         maximumFractionDigits: 2
       }
     ).format(value);
+
   } catch {
     return `${currency} ${value.toLocaleString()}`;
   }
@@ -948,7 +986,7 @@ function formatCurrency(amount, currency) {
 
 
 /* ============================================================
-   13. GRANT AMOUNT AND AUTOMATIC CONVERSION
+   15. GRANT AMOUNT
    ============================================================ */
 
 function getGrantAmountGBP(record) {
@@ -963,7 +1001,11 @@ function getGrantAmountGBP(record) {
   ];
 
   for (const item of possibleAmounts) {
-    if (item === null || item === undefined || item === "") {
+    if (
+      item === null ||
+      item === undefined ||
+      item === ""
+    ) {
       continue;
     }
 
@@ -971,7 +1013,9 @@ function getGrantAmountGBP(record) {
       String(item).replace(/[^0-9.-]/g, "")
     );
 
-    if (Number.isFinite(value)) return value;
+    if (Number.isFinite(value)) {
+      return value;
+    }
   }
 
   return null;
@@ -995,8 +1039,14 @@ function updateConvertedGrant() {
   const amount = getGrantAmountGBP(applicantRecord);
 
   if (amount === null) {
-    if (originalElement) originalElement.textContent = "—";
-    if (convertedElement) convertedElement.textContent = "—";
+    if (originalElement) {
+      originalElement.textContent = "—";
+    }
+
+    if (convertedElement) {
+      convertedElement.textContent = "—";
+    }
+
     return;
   }
 
@@ -1014,6 +1064,7 @@ function updateConvertedGrant() {
       convertedElement.textContent =
         "Conversion temporarily unavailable";
     }
+
     return;
   }
 
@@ -1032,7 +1083,7 @@ function updateConvertedGrant() {
 
 
 /* ============================================================
-   14. DATE AND TIME
+   16. ASIAN DATE AND TIME
    ============================================================ */
 
 function updateVisitorTime() {
@@ -1063,13 +1114,17 @@ function updateVisitorTime() {
 
     element.textContent = new Intl.DateTimeFormat(
       "id-ID",
-      { timeZone: DEFAULT_TIMEZONE }
+      {
+        timeZone: DEFAULT_TIMEZONE
+      }
     ).format(new Date());
   }
 }
 
 function startLiveClock() {
-  if (clockInterval) clearInterval(clockInterval);
+  if (clockInterval) {
+    clearInterval(clockInterval);
+  }
 
   updateVisitorTime();
 
@@ -1086,16 +1141,20 @@ function formatDate(value) {
 
   if (typeof value?.toDate === "function") {
     date = value.toDate();
+
   } else if (
     typeof value === "object" &&
     typeof value.seconds === "number"
   ) {
     date = new Date(value.seconds * 1000);
+
   } else {
     date = new Date(value);
   }
 
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
 
   return new Intl.DateTimeFormat(
     getLocale(),
@@ -1110,13 +1169,16 @@ function formatDate(value) {
 
 
 /* ============================================================
-   15. SAFE HTML ELEMENT HELPERS
+   17. HTML ELEMENT HELPERS
    ============================================================ */
 
 function setText(id, value) {
   const element = document.getElementById(id);
 
-  if (!element) return;
+  if (!element) {
+    console.warn("Missing HTML element:", id);
+    return;
+  }
 
   element.textContent =
     value === null ||
@@ -1126,19 +1188,59 @@ function setText(id, value) {
       : String(value);
 }
 
-function setDisplay(id, visible, displayValue = "block") {
+
+/*
+  CRITICAL VISIBILITY FIX
+
+  Your CSS contains:
+
+  .hidden {
+    display: none !important;
+  }
+
+  Therefore, changing only element.style.display
+  is not enough.
+
+  This helper removes the hidden class when showing
+  an element and adds it when hiding the element.
+*/
+
+function setDisplay(
+  id,
+  visible,
+  displayValue = "block"
+) {
   const element = document.getElementById(id);
 
-  if (element) {
-    element.style.display = visible
-      ? displayValue
-      : "none";
+  if (!element) {
+    console.warn("Missing HTML element:", id);
+    return;
+  }
+
+  if (visible) {
+    element.classList.remove("hidden");
+
+    element.style.removeProperty("display");
+
+    element.style.setProperty(
+      "display",
+      displayValue
+    );
+
+  } else {
+    element.classList.add("hidden");
+
+    element.style.setProperty(
+      "display",
+      "none",
+      "important"
+    );
   }
 }
 
 
 /* ============================================================
-   16. APPLICANT PHOTO
+   18. APPLICANT PHOTO
    ============================================================ */
 
 function getApplicantPhotoUrl(record) {
@@ -1158,10 +1260,15 @@ function getApplicantPhotoUrl(record) {
     if (typeof candidate === "string") {
       const url = candidate.trim();
 
-      if (/^https?:\/\//i.test(url)) return url;
+      if (/^https?:\/\//i.test(url)) {
+        return url;
+      }
     }
 
-    if (candidate && typeof candidate === "object") {
+    if (
+      candidate &&
+      typeof candidate === "object"
+    ) {
       const nested =
         candidate.secure_url ||
         candidate.url ||
@@ -1180,36 +1287,46 @@ function getApplicantPhotoUrl(record) {
 }
 
 function displayApplicantPhoto(record) {
-  const image = document.getElementById("applicantPhoto");
+  const image = document.getElementById(
+    "applicantPhoto"
+  );
+
   const placeholder = document.getElementById(
     "applicantPhotoPlaceholder"
   );
 
   if (!image) {
-    console.error("HTML element applicantPhoto was not found.");
+    console.error(
+      "Applicant photo HTML element was not found."
+    );
+
     return;
   }
 
-  // Hide old image and show placeholder first.
+  // Start with the placeholder visible.
   image.classList.add("hidden");
-  image.style.display = "none";
+  image.style.setProperty("display", "none", "important");
 
   if (placeholder) {
     placeholder.classList.remove("hidden");
-    placeholder.style.display = "flex";
+    placeholder.style.removeProperty("display");
   }
 
   const photoUrl = getApplicantPhotoUrl(record);
 
   if (!photoUrl) {
     console.warn(
-      "The public verification record has no usable photo URL."
+      "No valid applicant photo URL exists in this public record.",
+      record?.programmeId
     );
+
     return;
   }
 
   image.onload = () => {
     image.classList.remove("hidden");
+
+    image.style.removeProperty("display");
     image.style.display = "block";
     image.style.visibility = "visible";
     image.style.opacity = "1";
@@ -1219,26 +1336,44 @@ function displayApplicantPhoto(record) {
 
     if (placeholder) {
       placeholder.classList.add("hidden");
-      placeholder.style.display = "none";
+      placeholder.style.setProperty(
+        "display",
+        "none",
+        "important"
+      );
     }
+
+    console.log("Applicant photo loaded successfully.");
   };
 
   image.onerror = () => {
     image.classList.add("hidden");
-    image.style.display = "none";
+
+    image.style.setProperty(
+      "display",
+      "none",
+      "important"
+    );
 
     if (placeholder) {
       placeholder.classList.remove("hidden");
-      placeholder.style.display = "flex";
+      placeholder.style.removeProperty("display");
     }
 
-    console.error("Applicant photo failed to load.");
+    console.error(
+      "Applicant photo could not be loaded:",
+      photoUrl
+    );
   };
 
   image.alt = "Applicant photograph";
+
+  // Avoid keeping an old image visible.
+  image.removeAttribute("src");
+
   image.src = photoUrl;
 
-  // Cached images may already be loaded.
+  // Handle cached images.
   if (image.complete && image.naturalWidth > 0) {
     image.onload();
   }
@@ -1246,10 +1381,14 @@ function displayApplicantPhoto(record) {
 
 
 /* ============================================================
-   17. APPROVAL VALIDATION
+   19. APPROVAL VALIDATION
    ============================================================ */
 
 function isApplicantApproved(record) {
+  if (!record || typeof record !== "object") {
+    return false;
+  }
+
   return (
     record.approved === true &&
     String(record.status || "").toUpperCase() === "APPROVED" &&
@@ -1260,7 +1399,7 @@ function isApplicantApproved(record) {
 
 
 /* ============================================================
-   18. PROGRAMME ID
+   20. PROGRAMME ID
    ============================================================ */
 
 function getProgrammeId() {
@@ -1278,7 +1417,7 @@ function getProgrammeId() {
 
 
 /* ============================================================
-   19. DISPLAY APPLICANT INFORMATION
+   21. DISPLAY APPLICANT INFORMATION
    ============================================================ */
 
 function displayApplicant(record) {
@@ -1347,13 +1486,25 @@ function displayApplicant(record) {
     currentProgrammeId
   );
 
+  // Update any status heading elements in the HTML.
+  setText(
+    "verificationStatusTitle",
+    "Applicant Successfully Verified"
+  );
+
+  setText(
+    "verificationStatusDescription",
+    "This applicant has an approved IAWBEG public verification record."
+  );
+
   displayApplicantPhoto(record);
+
   updateConvertedGrant();
 }
 
 
 /* ============================================================
-   20. VERIFICATION LOADING AND RESULT DISPLAY
+   22. VERIFICATION DISPLAY STATES
    ============================================================ */
 
 function showLoading() {
@@ -1365,26 +1516,44 @@ function showLoading() {
 function showVerified() {
   setDisplay("verificationLoading", false);
   setDisplay("verificationNotFound", false);
-  setDisplay("verificationResult", true);
+  setDisplay("verificationErrorMessage", false);
+  setDisplay("verificationResult", true, "block");
 }
 
 function showNotVerified(message) {
   setDisplay("verificationLoading", false);
   setDisplay("verificationResult", false);
-  setDisplay("verificationNotFound", true);
+  setDisplay("verificationNotFound", true, "block");
 
-  const element = document.getElementById(
-    "verificationNotFound"
+  const errorElement = document.getElementById(
+    "verificationErrorMessage"
   );
 
-  if (element && message) {
-    element.textContent = message;
+  if (errorElement) {
+    errorElement.textContent = message;
+    setDisplay("verificationErrorMessage", true, "block");
+
+  } else {
+    const container = document.getElementById(
+      "verificationNotFound"
+    );
+
+    // Preserve the existing message card and its HTML.
+    const paragraph = container?.querySelector("p");
+
+    if (paragraph) {
+      paragraph.textContent = message;
+    } else if (container) {
+      console.warn(
+        "verificationErrorMessage was not found in the HTML."
+      );
+    }
   }
 }
 
 
 /* ============================================================
-   21. FIRESTORE APPLICANT VERIFICATION
+   23. FIRESTORE VERIFICATION
    ============================================================ */
 
 async function verifyApplicant() {
@@ -1394,33 +1563,81 @@ async function verifyApplicant() {
     showNotVerified(
       "Verification ID is missing. Please check the verification link."
     );
+
     return;
   }
 
   showLoading();
 
+  let timeoutId;
+
   try {
+    console.log(
+      "Checking public applicant verification:",
+      currentProgrammeId
+    );
+
+    // This is the ONLY collection queried by this page.
     const publicReference = doc(
       db,
       "publicVerifications",
       currentProgrammeId
     );
 
-    const snapshot = await getDoc(publicReference);
+    const snapshotPromise = getDoc(publicReference);
+
+    const timeoutPromise = new Promise((_, reject) => {
+      timeoutId = setTimeout(() => {
+        reject(
+          new Error(
+            "Verification request timed out."
+          )
+        );
+      }, FIRESTORE_TIMEOUT);
+    });
+
+    const snapshot = await Promise.race([
+      snapshotPromise,
+      timeoutPromise
+    ]);
+
+    clearTimeout(timeoutId);
 
     if (!snapshot.exists()) {
       showNotVerified(
         "No public verification record was found for this applicant."
       );
+
       return;
     }
 
     const record = snapshot.data();
 
+    /*
+      Confirm that the record belongs to the requested
+      programme ID before displaying applicant details.
+    */
+
+    if (
+      String(record.programmeId || "").trim() !==
+      currentProgrammeId
+    ) {
+      console.error(
+        "Verification ID does not match the public record."
+      );
+
+      showNotVerified(
+        "The verification record does not match this verification link."
+      );
+
+      return;
+    }
+
     if (!isApplicantApproved(record)) {
       showNotVerified(
         "This applicant's approval could not be verified."
       );
+
       return;
     }
 
@@ -1430,25 +1647,49 @@ async function verifyApplicant() {
 
     generateVerificationQR();
 
+    console.log(
+      "Applicant verification successful:",
+      currentProgrammeId
+    );
+
   } catch (error) {
     console.error(
-      "IAWBEG verification error:",
+      "Applicant verification failed:",
       error
     );
 
-    showNotVerified(
-      "Unable to load verification details. Please refresh and try again."
-    );
+    let message =
+      "Unable to load verification details. Please refresh and try again.";
+
+    if (
+      error?.code === "permission-denied"
+    ) {
+      message =
+        "Public verification access is currently unavailable. Please contact IAWBEG support.";
+    }
+
+    if (
+      error?.message === "Verification request timed out."
+    ) {
+      message =
+        "The verification service is taking too long to respond. Please refresh and try again.";
+    }
+
+    showNotVerified(message);
 
   } finally {
-    // This prevents the page from remaining stuck on loading.
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+
+    // Never leave the loading screen visible after completion.
     setDisplay("verificationLoading", false);
   }
 }
 
 
 /* ============================================================
-   22. QR CODE GENERATION
+   24. QR CODE GENERATION
    ============================================================ */
 
 function generateVerificationQR() {
@@ -1490,7 +1731,7 @@ function generateVerificationQR() {
 
 
 /* ============================================================
-   23. PRINT VERIFICATION
+   25. PRINT VERIFICATION
    ============================================================ */
 
 function printVerification() {
@@ -1499,13 +1740,14 @@ function printVerification() {
 
 
 /* ============================================================
-   24. SHARE VERIFICATION
+   26. SHARE VERIFICATION
    ============================================================ */
 
 async function shareVerification() {
   const applicantName =
     applicantRecord?.beneficiaryName ||
     applicantRecord?.fullName ||
+    applicantRecord?.applicantName ||
     "IAWBEG Applicant";
 
   const shareData = {
@@ -1518,15 +1760,21 @@ async function shareVerification() {
   try {
     if (navigator.share) {
       await navigator.share(shareData);
+
     } else if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(
+        window.location.href
+      );
+
       alert("Verification link copied successfully.");
+
     } else {
       window.prompt(
         "Copy this verification link:",
         window.location.href
       );
     }
+
   } catch (error) {
     if (error.name !== "AbortError") {
       console.error("Sharing error:", error);
@@ -1536,7 +1784,7 @@ async function shareVerification() {
 
 
 /* ============================================================
-   25. ACTION BUTTONS
+   27. ACTION BUTTONS
    ============================================================ */
 
 function initializeActionButtons() {
@@ -1565,35 +1813,48 @@ function initializeActionButtons() {
 
 
 /* ============================================================
-   26. INITIALIZE VERIFICATION PAGE
+   28. INITIALIZE VERIFICATION PAGE
    ============================================================ */
 
 async function initializeVerificationPage() {
+  console.log(
+    "IAWBEG Public Verification System initializing..."
+  );
+
   showLoading();
 
-  // Establish a valid default before any network request.
+  // Apply Indonesia defaults immediately.
   applyAsianCountry(DEFAULT_COUNTRY);
 
-  // Start default clock immediately.
+  // Start the Asian live clock immediately.
   startLiveClock();
 
-  // Initialize language and action buttons.
+  // Initialize language and buttons.
   createLanguageSelector();
   initializeActionButtons();
 
-  // Load Google translation.
+  // Load translation.
   loadGoogleTranslate();
 
-  // Start independent network requests.
+  /*
+    Run independent requests simultaneously.
+
+    Verification does not wait for exchange rates.
+    Verification does not wait for visitor location.
+  */
+
   const locationTask = detectVisitorLocation();
   const exchangeTask = loadExchangeRates();
+  const verificationTask = verifyApplicant();
 
-  // Wait for location before final currency display.
-  await locationTask;
+  // Wait for location detection, which has a timeout.
+  await Promise.allSettled([locationTask]);
 
-  // Update language default only if no saved preference exists.
+  // Apply detected country language only when no saved
+  // language preference exists.
   if (!getSavedLanguage()) {
-    selectedLanguage = visitorCountry?.language || "id";
+    selectedLanguage =
+      visitorCountry?.language || "id";
 
     const selector = document.getElementById(
       "verificationLanguageSelector"
@@ -1602,32 +1863,54 @@ async function initializeVerificationPage() {
     if (selector) {
       selector.value = selectedLanguage;
     }
+
+    applyGoogleTranslation(selectedLanguage);
   }
 
   updateVisitorTime();
 
-  // Verify the applicant independently of exchange-rate loading.
-  await verifyApplicant();
+  // Wait for the verification request to finish.
+  await verificationTask;
 
-  // Exchange rates may still be loading.
-  await exchangeTask;
+  // Currency conversion can finish independently.
+  await Promise.allSettled([exchangeTask]);
 
   updateConvertedGrant();
+
+  console.log(
+    "IAWBEG Public Verification System initialized."
+  );
 }
 
 
 /* ============================================================
-   27. START APPLICATION SAFELY
+   29. START APPLICATION
    ============================================================ */
+
+function startVerificationApplication() {
+  initializeVerificationPage().catch(error => {
+    console.error(
+      "Verification page initialization failed:",
+      error
+    );
+
+    showNotVerified(
+      "The verification page could not be initialized. Please refresh and try again."
+    );
+
+    setDisplay("verificationLoading", false);
+  });
+}
 
 if (document.readyState === "loading") {
   document.addEventListener(
     "DOMContentLoaded",
-    initializeVerificationPage,
+    startVerificationApplication,
     { once: true }
   );
+
 } else {
-  initializeVerificationPage();
+  startVerificationApplication();
 }
 
 
