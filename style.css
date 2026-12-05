@@ -1891,3 +1891,121 @@ section {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+
+
+
+
+/* =====================================================
+   APPROVED APPLICANTS — BIGGER, WIDER ANNOUNCEMENT CARDS
+   ===================================================== */
+
+.applicants-carousel-wrapper {
+  gap: 18px;
+}
+
+.approved-applicants-list {
+  gap: 28px;
+  padding: 20px 5px 35px;
+  align-items: stretch;
+}
+
+.applicant-card {
+  flex: 0 0 calc(33.333% - 19px);
+  min-width: 320px;
+  max-width: 430px;
+  min-height: 570px;
+  border-radius: 16px;
+}
+
+/* Larger announcement photograph */
+.applicant-card-image {
+  height: 290px;
+  min-height: 290px;
+  flex-basis: 290px;
+}
+
+/* More spacious announcement details */
+.applicant-card-content {
+  padding: 28px;
+  gap: 5px;
+}
+
+.applicant-card-content h3 {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+
+.applicant-card-content p {
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.applicant-grants {
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+
+.applicant-grant {
+  padding: 15px 17px;
+}
+
+.applicant-grant strong {
+  font-size: 18px;
+}
+
+.applicant-grant span {
+  font-size: 12px;
+}
+
+.applicant-card-content .applicant-message {
+  font-size: 14px;
+  line-height: 1.9;
+  margin-bottom: 20px;
+}
+
+.applicant-card-content .applicant-verify-link {
+  padding: 13px 19px;
+  font-size: 13px;
+}
+
+/* Tablet */
+@media (max-width: 1050px) {
+  .applicant-card {
+    flex-basis: calc(50% - 14px);
+    min-width: 300px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .applicant-card {
+    flex: 0 0 92%;
+    min-width: 0;
+    max-width: 480px;
+    min-height: 0;
+  }
+
+  .applicant-card-image {
+    height: 270px;
+    min-height: 270px;
+    flex-basis: 270px;
+  }
+
+  .applicant-card-content {
+    padding: 23px;
+  }
+}
+
+@media (max-width: 420px) {
+  .applicant-card {
+    flex-basis: 95%;
+  }
+
+  .applicant-card-image {
+    height: 245px;
+    min-height: 245px;
+    flex-basis: 245px;
+  }
+}
