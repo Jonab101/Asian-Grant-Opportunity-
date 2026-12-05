@@ -1,28 +1,27 @@
+
 /* ============================================================
    IAWBEG — PUBLIC APPLICANT VERIFICATION SYSTEM
-   Complete Updated JavaScript
+   COMPLETE UPDATED JAVASCRIPT
 
    Firebase + Firestore + QR Verification
    Automatic Asian Country, Currency and Time Zone
    Google Translation + Grant Currency Conversion
    Applicant Photo + Professional Print + PDF + Share
 
-   PROGRAMME NAME: IAWBEG Women Employment
    FIREBASE PROJECT: grant-df006
    PUBLIC COLLECTION: publicVerifications/{programmeId}
 
-   UPDATED:
-   - Uses the actual IAWBEG Font Awesome logo icon.
-   - Professional print/PDF header.
-   - Official programme name on print and PDF.
-   - Prints original GBP and converted local currency.
-   - Waits for exchange rates before printing.
-   - Preserves applicant photo and QR code.
-   - Improved print-only layout.
-   - Correctly handles the CSS .hidden class.
-   - Prevents endless loading.
-   - Keeps Asian time zones only.
-   - Defaults to Indonesia when location detection fails.
+   UPDATES:
+   - Original GBP grant card retained.
+   - Converted currency displayed in a matching purple card.
+   - Converted amount displayed prominently.
+   - Local currency name displayed underneath the amount.
+   - Converted card heading translated into selected language.
+   - Old currency converter controls removed from display.
+   - Duplicate programme title removed from print header.
+   - Existing IAWBEG brand logo retained.
+   - Both grant cards included in print and PDF.
+   - Preserves existing verification and security logic.
    ============================================================ */
 
 
@@ -695,7 +694,57 @@ function getSavedLanguage() {
 
 
 /* ============================================================
-   10. LANGUAGE SELECTOR
+   10. TRANSLATED GRANT CARD LABELS
+   ============================================================ */
+
+const GRANT_CARD_TRANSLATIONS = {
+  en: "Converted Grant Amount",
+  id: "Jumlah Hibah yang Dikonversi",
+  ms: "Jumlah Geran yang Ditukar",
+  tl: "Na-convert na Halaga ng Grant",
+  th: "จำนวนเงินทุนที่แปลงแล้ว",
+  vi: "Số tiền tài trợ đã quy đổi",
+  km: "ចំនួនជំនួយដែលបានបម្លែង",
+  lo: "ຈຳນວນເງິນທຶນທີ່ແປງແລ້ວ",
+  my: "ပြောင်းလဲထားသော ထောက်ပံ့ငွေပမာဏ",
+  ja: "換算後の助成金額",
+  ko: "환산된 보조금 금액",
+  "zh-CN": "换算后的资助金额",
+  "zh-TW": "換算後的補助金額",
+  hi: "परिवर्तित अनुदान राशि",
+  bn: "রূপান্তরিত অনুদানের পরিমাণ",
+  ur: "تبدیل شدہ گرانٹ کی رقم",
+  ta: "மாற்றப்பட்ட மானியத் தொகை",
+  te: "మార్చబడిన గ్రాంట్ మొత్తం",
+  ml: "പരിവർത്തനം ചെയ്ത ഗ്രാന്റ് തുക",
+  kn: "ಪರಿವರ್ತಿಸಿದ ಅನುದಾನದ ಮೊತ್ತ",
+  gu: "રૂપાંતરિત અનુદાનની રકમ",
+  mr: "रूपांतरित अनुदान रक्कम",
+  pa: "ਬਦਲੀ ਹੋਈ ਗ੍ਰਾਂਟ ਦੀ ਰਕਮ",
+  ne: "रूपान्तरण गरिएको अनुदान रकम",
+  si: "පරිවර්තනය කළ ප්‍රදාන මුදල",
+  fa: "مبلغ کمک‌هزینه تبدیل‌شده",
+  ar: "مبلغ المنحة المحوّل",
+  he: "סכום המענק שהומר",
+  tr: "Dönüştürülmüş Hibe Tutarı",
+  kk: "Айырбасталған грант сомасы",
+  uz: "Konvertatsiya qilingan grant miqdori",
+  ky: "Айландырылган грант суммасы",
+  tg: "Маблағи гранти табдилшуда",
+  tk: "Öwrülen grant mukdary",
+  az: "Çevrilmiş qrant məbləği",
+  ka: "კონვერტირებული გრანტის თანხა",
+  hy: "Փոխարկված դրամաշնորհի գումարը"
+};
+
+function getGrantCardLabel() {
+  return GRANT_CARD_TRANSLATIONS[selectedLanguage] ||
+    GRANT_CARD_TRANSLATIONS.en;
+}
+
+
+/* ============================================================
+   11. LANGUAGE SELECTOR
    ============================================================ */
 
 function createLanguageSelector() {
@@ -767,7 +816,7 @@ function createLanguageSelector() {
 
 
 /* ============================================================
-   11. GOOGLE TRANSLATION
+   12. GOOGLE TRANSLATION
    ============================================================ */
 
 function applyGoogleTranslation(language) {
@@ -841,7 +890,7 @@ function loadGoogleTranslate() {
 
 
 /* ============================================================
-   12. AUTOMATIC CURRENCY SELECTOR
+   13. AUTOMATIC CURRENCY SELECTOR
    ============================================================ */
 
 const CURRENCY_NAMES = {
@@ -892,6 +941,27 @@ const CURRENCY_NAMES = {
   AMD: "Armenian Dram"
 };
 
+function getLocalizedCurrencyName(currency) {
+  try {
+    if (typeof Intl.DisplayNames === "function") {
+      const displayNames = new Intl.DisplayNames(
+        [getLocale()],
+        { type: "currency" }
+      );
+
+      const name = displayNames.of(currency);
+
+      if (name && name !== currency) {
+        return `${name} (${currency})`;
+      }
+    }
+  } catch (error) {
+    console.warn("Localized currency name unavailable:", error);
+  }
+
+  return `${CURRENCY_NAMES[currency] || currency} (${currency})`;
+}
+
 function populateCurrencySelector() {
   const selector = document.getElementById(
     "localCurrencySelect"
@@ -915,7 +985,7 @@ function populateCurrencySelector() {
 
 
 /* ============================================================
-   13. EXCHANGE RATE LOADING
+   14. EXCHANGE RATE LOADING
    ============================================================ */
 
 async function loadExchangeRates() {
@@ -956,7 +1026,7 @@ async function loadExchangeRates() {
 
 
 /* ============================================================
-   14. CURRENCY FORMATTING
+   15. CURRENCY FORMATTING
    ============================================================ */
 
 function formatCurrency(amount, currency) {
@@ -981,7 +1051,7 @@ function formatCurrency(amount, currency) {
 
 
 /* ============================================================
-   15. GRANT AMOUNT
+   16. GRANT AMOUNT
    ============================================================ */
 
 function getGrantAmountGBP(record) {
@@ -1018,8 +1088,9 @@ function getGrantAmountGBP(record) {
 
 
 /* ============================================================
-   16. PROFESSIONAL IAWBEG PRINT HEADER
-   Uses the actual Font Awesome logo icon from the HTML.
+   17. PRINT HEADER
+   Retains the existing IAWBEG brand logo only.
+   Does not add another programme title underneath it.
    ============================================================ */
 
 function createPrintHeader() {
@@ -1038,208 +1109,147 @@ function createPrintHeader() {
     header.id = "verificationPrintHeader";
     header.className = "verification-print-header";
 
-    const logoArea = document.createElement("div");
-    logoArea.className = "verification-print-logo-area";
+    const existingBrand = document.querySelector(
+      ".verification-header .verification-brand"
+    );
 
-    const logoIcon = document.createElement("i");
-    logoIcon.className =
-      "fa-solid fa-hands-holding-circle verification-print-logo-icon";
-    logoIcon.setAttribute("aria-hidden", "true");
+    if (existingBrand) {
+      const brandLogo = existingBrand.cloneNode(true);
 
-    logoArea.appendChild(logoIcon);
+      brandLogo.removeAttribute("href");
+      brandLogo.removeAttribute("target");
+      brandLogo.removeAttribute("rel");
 
-    const headingArea = document.createElement("div");
-    headingArea.className = "verification-print-heading";
+      brandLogo.classList.add("verification-print-brand");
 
-    const organisation = document.createElement("p");
-    organisation.className = "verification-print-organisation";
-    organisation.textContent = "IAWBEG";
+      header.appendChild(brandLogo);
 
-    const programme = document.createElement("h2");
-    programme.className = "verification-print-programme-title";
-    programme.textContent = PROGRAMME_NAME;
+    } else {
+      const logoIcon = document.createElement("i");
 
-    const subtitle = document.createElement("p");
-    subtitle.className = "verification-print-subtitle";
-    subtitle.textContent = "PUBLIC APPLICANT VERIFICATION";
+      logoIcon.className =
+        "fa-solid fa-hands-holding-circle verification-print-logo-icon";
 
-    headingArea.appendChild(organisation);
-    headingArea.appendChild(programme);
-    headingArea.appendChild(subtitle);
+      logoIcon.setAttribute("aria-hidden", "true");
 
-    header.appendChild(logoArea);
-    header.appendChild(headingArea);
+      header.appendChild(logoIcon);
+    }
 
     result.insertBefore(header, result.firstChild);
   }
 
-  const programmeTitle = header.querySelector(
-    ".verification-print-programme-title"
-  );
-
-  if (programmeTitle) {
-    programmeTitle.textContent = PROGRAMME_NAME;
-  }
-}
-
-
-/* ============================================================
-   17. PRINT PROGRAMME DETAILS
-   ============================================================ */
-
-function updatePrintProgrammeDetails() {
-  const result = document.getElementById(
-    "verificationResult"
-  );
-
-  if (!result) return;
-
-  let programme = document.getElementById(
+  // Remove any old duplicate programme heading.
+  const oldProgramme = document.getElementById(
     "verificationPrintProgramme"
   );
 
-  if (!programme) {
-    programme = document.createElement("div");
-    programme.id = "verificationPrintProgramme";
-    programme.className = "verification-print-programme";
-
-    const label = document.createElement("strong");
-    label.textContent = "Programme: ";
-
-    const value = document.createElement("span");
-    value.id = "verificationPrintProgrammeName";
-    value.textContent = PROGRAMME_NAME;
-
-    programme.appendChild(label);
-    programme.appendChild(value);
-
-    const header = document.getElementById(
-      "verificationPrintHeader"
-    );
-
-    if (header?.nextSibling) {
-      result.insertBefore(programme, header.nextSibling);
-    } else {
-      result.appendChild(programme);
-    }
+  if (oldProgramme) {
+    oldProgramme.remove();
   }
 
-  const name = document.getElementById(
-    "verificationPrintProgrammeName"
+  const oldProgrammeTitle = header.querySelector(
+    ".verification-print-programme-title"
   );
 
-  if (name) {
-    name.textContent = PROGRAMME_NAME;
+  if (oldProgrammeTitle) {
+    oldProgrammeTitle.remove();
+  }
+
+  const oldSubtitle = header.querySelector(
+    ".verification-print-subtitle"
+  );
+
+  if (oldSubtitle) {
+    oldSubtitle.remove();
   }
 }
 
 
 /* ============================================================
-   18. PRINT CURRENCY SUMMARY
-   Displays BOTH GBP and converted Asian currency.
+   18. CREATE MATCHING CONVERTED GRANT CARD
+
+   The existing conversion result is moved directly underneath
+   the original GBP card and receives the same grant card class.
+
+   This reuses the existing HTML and CSS design.
    ============================================================ */
 
-function updatePrintCurrencySummary() {
-  const result = document.getElementById(
-    "verificationResult"
+function createConvertedGrantCard() {
+  const grantSection = document.querySelector(
+    ".grant-information-section"
   );
 
-  if (!result || !applicantRecord) return;
-
-  let summary = document.getElementById(
-    "printCurrencySummary"
+  const originalCard = document.querySelector(
+    ".grant-information-section > .grant-amount-card"
   );
 
-  if (!summary) {
-    summary = document.createElement("section");
+  const converter = document.querySelector(
+    ".grant-information-section .currency-converter"
+  );
 
-    summary.id = "printCurrencySummary";
-    summary.className = "print-currency-summary";
+  const conversionResult = document.querySelector(
+    ".currency-converter .conversion-result"
+  );
 
-    const heading = document.createElement("h3");
-    heading.textContent = "GRANT AMOUNT DETAILS";
+  if (!grantSection || !originalCard || !conversionResult) {
+    console.warn(
+      "Grant card elements could not be found."
+    );
 
-    const originalLabel = document.createElement("p");
-    originalLabel.className = "print-original-label";
-
-    const convertedLabel = document.createElement("p");
-    convertedLabel.className = "print-converted-label";
-
-    const rateLabel = document.createElement("p");
-    rateLabel.className = "print-exchange-rate-label";
-
-    summary.appendChild(heading);
-    summary.appendChild(originalLabel);
-    summary.appendChild(convertedLabel);
-    summary.appendChild(rateLabel);
-
-    result.appendChild(summary);
+    return null;
   }
 
-  const amount = getGrantAmountGBP(applicantRecord);
-
-  const originalLabel = summary.querySelector(
-    ".print-original-label"
-  );
-
-  const convertedLabel = summary.querySelector(
-    ".print-converted-label"
-  );
-
-  const rateLabel = summary.querySelector(
-    ".print-exchange-rate-label"
-  );
-
-  if (amount === null) {
-    originalLabel.textContent =
-      "Original grant amount (GBP): Unavailable";
-
-    convertedLabel.textContent =
-      "Converted grant amount: Unavailable";
-
-    rateLabel.textContent = "";
-
-    return;
+  // Move the conversion result out of the old converter.
+  if (conversionResult.parentElement !== grantSection) {
+    originalCard.insertAdjacentElement(
+      "afterend",
+      conversionResult
+    );
   }
 
-  const originalMoney = formatCurrency(
-    amount,
-    BASE_CURRENCY
-  );
+  // Reuse the original purple grant card design.
+  conversionResult.className =
+    "grant-amount-card converted-grant-amount-card";
 
-  originalLabel.textContent =
-    `Original grant amount (GBP): ${originalMoney}`;
+  conversionResult.id = "convertedGrantCard";
 
-  const rate = visitorCurrency === BASE_CURRENCY
-    ? 1
-    : Number(exchangeRates[visitorCurrency]);
+  const heading = conversionResult.querySelector("span");
+  const amount = conversionResult.querySelector("strong");
+  const currencyName = conversionResult.querySelector("small");
 
-  if (!Number.isFinite(rate) || rate <= 0) {
-    convertedLabel.textContent =
-      `Converted grant amount (${visitorCurrency}): Conversion unavailable`;
-
-    rateLabel.textContent =
-      "Exchange rate: Temporarily unavailable";
-
-    return;
+  if (heading) {
+    heading.textContent = getGrantCardLabel();
+    heading.className = "converted-grant-card-heading";
   }
 
-  const convertedMoney = formatCurrency(
-    amount * rate,
-    visitorCurrency
-  );
+  if (amount) {
+    amount.id = "convertedGrantAmount";
+  }
 
-  convertedLabel.textContent =
-    `Converted grant amount (${visitorCurrency}): ${convertedMoney}`;
+  if (currencyName) {
+    currencyName.id = "exchangeRateInformation";
+    currencyName.textContent =
+      getLocalizedCurrencyName(visitorCurrency);
+  }
 
-  rateLabel.textContent =
-    `Exchange rate: 1 GBP = ${rate.toLocaleString()} ${visitorCurrency}`;
+  // Remove the old converter controls and explanation.
+  if (converter) {
+    converter.style.setProperty(
+      "display",
+      "none",
+      "important"
+    );
+  }
+
+  // Ensure both cards sit neatly one after another.
+  conversionResult.style.marginTop = "16px";
+
+  return conversionResult;
 }
 
 
 /* ============================================================
    19. PRINT STYLES
-   Professional A4 print and PDF layout.
    ============================================================ */
 
 function installVerificationPrintStyles() {
@@ -1252,9 +1262,7 @@ function installVerificationPrintStyles() {
   style.id = "iawbeg-print-styles";
 
   style.textContent = `
-    #verificationPrintHeader,
-    #verificationPrintProgramme,
-    #printCurrencySummary {
+    #verificationPrintHeader {
       display: none;
     }
 
@@ -1274,11 +1282,6 @@ function installVerificationPrintStyles() {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-
-      /*
-        Hide the rest of the webpage.
-        Only the verification result will be printed.
-      */
 
       body * {
         visibility: hidden !important;
@@ -1305,128 +1308,125 @@ function installVerificationPrintStyles() {
         overflow: visible !important;
       }
 
-      /*
-        Official IAWBEG print header.
-      */
+      /* Existing IAWBEG brand logo only. */
 
       #verificationPrintHeader {
         display: flex !important;
         visibility: visible !important;
         align-items: center !important;
         justify-content: flex-start !important;
-        gap: 20px !important;
         width: 100% !important;
-        padding: 0 0 16px 0 !important;
-        margin: 0 0 17px 0 !important;
+        margin: 0 0 18px 0 !important;
+        padding: 0 0 14px 0 !important;
         border-bottom: 3px solid #542078 !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
 
-      .verification-print-logo-area {
+      #verificationPrintHeader .verification-print-brand {
         display: flex !important;
+        visibility: visible !important;
+        align-items: center !important;
+        gap: 12px !important;
+        color: #542078 !important;
+        text-decoration: none !important;
+      }
+
+      #verificationPrintHeader .brand-logo {
+        display: flex !important;
+        visibility: visible !important;
         align-items: center !important;
         justify-content: center !important;
-        flex: 0 0 76px !important;
-        width: 76px !important;
-        height: 76px !important;
-        border-radius: 50% !important;
-        background: #542078 !important;
-        color: #ffffff !important;
       }
 
-      .verification-print-logo-icon {
-        display: inline-block !important;
+      #verificationPrintHeader .brand-logo i {
         visibility: visible !important;
-        font-family: "Font Awesome 6 Free" !important;
-        font-weight: 900 !important;
-        font-size: 35px !important;
-        line-height: 1 !important;
-        color: #ffffff !important;
-      }
-
-      .verification-print-heading {
-        display: block !important;
-        flex: 1 !important;
-        text-align: left !important;
-      }
-
-      .verification-print-organisation {
-        font-size: 12px !important;
-        font-weight: 800 !important;
-        letter-spacing: 2px !important;
         color: #542078 !important;
-        margin: 0 0 4px 0 !important;
+        font-size: 42px !important;
       }
 
-      .verification-print-programme-title {
-        font-size: 21px !important;
-        font-weight: 800 !important;
-        line-height: 1.25 !important;
-        color: #35104f !important;
-        margin: 0 0 5px 0 !important;
+      #verificationPrintHeader .brand-text {
+        display: flex !important;
+        visibility: visible !important;
+        flex-direction: column !important;
       }
 
-      .verification-print-subtitle {
-        font-size: 10px !important;
-        font-weight: 700 !important;
-        letter-spacing: 1.5px !important;
-        color: #555555 !important;
-        margin: 0 !important;
+      #verificationPrintHeader .brand-text strong,
+      #verificationPrintHeader .brand-text span {
+        visibility: visible !important;
+        color: #542078 !important;
       }
 
-      /*
-        Programme name section.
-      */
+      /* Do not print the old currency converter. */
 
-      #verificationPrintProgramme {
+      .currency-converter,
+      .converter-heading,
+      .converter-controls,
+      .conversion-disclaimer {
+        display: none !important;
+      }
+
+      /* Keep both grant cards together and preserve their design. */
+
+      .grant-information-section {
         display: block !important;
         visibility: visible !important;
-        margin: 0 0 16px 0 !important;
-        padding: 10px 12px !important;
-        background: #f5eff9 !important;
-        border-left: 4px solid #542078 !important;
-        color: #222222 !important;
-        font-size: 12px !important;
-        page-break-inside: avoid !important;
       }
 
-      /*
-        Grant currency summary.
-        Both GBP and local currency appear here.
-      */
-
-      #printCurrencySummary {
-        display: block !important;
+      .grant-amount-card,
+      .converted-grant-amount-card {
+        display: flex !important;
         visibility: visible !important;
-        margin: 18px 0 !important;
-        padding: 15px !important;
-        background: #ffffff !important;
-        border: 1px solid #b8a8c5 !important;
-        border-left: 4px solid #542078 !important;
-        border-radius: 5px !important;
-        color: #111111 !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        margin: 14px 0 !important;
+        padding: 24px 18px !important;
+        background: #542078 !important;
+        background-color: #542078 !important;
+        color: #ffffff !important;
+        border-radius: 12px !important;
+        text-align: center !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
 
-      #printCurrencySummary h3 {
-        color: #35104f !important;
-        font-size: 13px !important;
-        margin: 0 0 12px 0 !important;
+      .grant-amount-card span,
+      .converted-grant-amount-card span {
+        display: block !important;
+        visibility: visible !important;
+        color: #ffffff !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        margin-bottom: 10px !important;
+      }
+
+      .grant-amount-card strong,
+      .converted-grant-amount-card strong {
+        display: block !important;
+        visibility: visible !important;
+        color: #ffffff !important;
+        font-size: 29px !important;
         font-weight: 800 !important;
+        line-height: 1.3 !important;
+        margin: 0 !important;
       }
 
-      #printCurrencySummary p {
-        color: #111111 !important;
-        font-size: 12px !important;
-        margin: 7px 0 !important;
-        font-weight: 600 !important;
+      .grant-amount-card small,
+      .converted-grant-amount-card small {
+        display: block !important;
+        visibility: visible !important;
+        color: #ffffff !important;
+        font-size: 10px !important;
+        margin-top: 9px !important;
+        opacity: 0.9 !important;
       }
 
-      /*
-        Applicant photograph.
-      */
+      /* Applicant photograph. */
 
       #applicantPhoto {
         display: block !important;
@@ -1442,9 +1442,7 @@ function installVerificationPrintStyles() {
         display: none !important;
       }
 
-      /*
-        QR code.
-      */
+      /* QR code. */
 
       #verificationQRCode,
       #qrcode {
@@ -1460,9 +1458,7 @@ function installVerificationPrintStyles() {
         max-height: 160px !important;
       }
 
-      /*
-        Hide interactive controls and loading states.
-      */
+      /* Hide buttons and controls. */
 
       button,
       .no-print,
@@ -1475,19 +1471,9 @@ function installVerificationPrintStyles() {
         display: none !important;
       }
 
-      /*
-        Keep result images printable.
-      */
-
       #verificationResult img {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
-      }
-
-      #verificationResult,
-      #printCurrencySummary,
-      #verificationPrintHeader {
-        break-inside: avoid;
       }
 
       a {
@@ -1507,8 +1493,7 @@ function installVerificationPrintStyles() {
 
 function prepareVerificationForPrint() {
   createPrintHeader();
-  updatePrintProgrammeDetails();
-  updatePrintCurrencySummary();
+  createConvertedGrantCard();
   installVerificationPrintStyles();
 }
 
@@ -1518,19 +1503,35 @@ function prepareVerificationForPrint() {
    ============================================================ */
 
 function updateConvertedGrant() {
-  if (!applicantRecord) return;
-
   const originalElement = document.getElementById(
     "grantAmountGBP"
   );
 
-  const convertedElement = document.getElementById(
+  const amountElement = document.getElementById(
     "convertedGrantAmount"
   );
 
-  const rateElement = document.getElementById(
+  const headingElement = document.querySelector(
+    ".converted-grant-card-heading"
+  );
+
+  const currencyNameElement = document.getElementById(
     "exchangeRateInformation"
   );
+
+  // Make sure the matching converted card exists.
+  createConvertedGrantCard();
+
+  if (headingElement) {
+    headingElement.textContent = getGrantCardLabel();
+  }
+
+  if (currencyNameElement) {
+    currencyNameElement.textContent =
+      getLocalizedCurrencyName(visitorCurrency);
+  }
+
+  if (!applicantRecord) return;
 
   const amount = getGrantAmountGBP(applicantRecord);
 
@@ -1539,14 +1540,14 @@ function updateConvertedGrant() {
       originalElement.textContent = "—";
     }
 
-    if (convertedElement) {
-      convertedElement.textContent = "—";
+    if (amountElement) {
+      amountElement.textContent = "—";
     }
 
-    updatePrintCurrencySummary();
     return;
   }
 
+  // Original British Pounds amount.
   const originalAmount = formatCurrency(
     amount,
     BASE_CURRENCY
@@ -1556,22 +1557,22 @@ function updateConvertedGrant() {
     originalElement.textContent = originalAmount;
   }
 
+  // Convert to the visitor's automatically detected Asian currency.
   const rate = visitorCurrency === BASE_CURRENCY
     ? 1
     : Number(exchangeRates[visitorCurrency]);
 
   if (!Number.isFinite(rate) || rate <= 0) {
-    if (convertedElement) {
-      convertedElement.textContent =
-        "Conversion temporarily unavailable";
+    if (amountElement) {
+      amountElement.textContent =
+        "—";
     }
 
-    if (rateElement) {
-      rateElement.textContent =
-        "Exchange rate temporarily unavailable";
+    if (currencyNameElement) {
+      currencyNameElement.textContent =
+        getLocalizedCurrencyName(visitorCurrency);
     }
 
-    updatePrintCurrencySummary();
     return;
   }
 
@@ -1582,16 +1583,9 @@ function updateConvertedGrant() {
     visitorCurrency
   );
 
-  if (convertedElement) {
-    convertedElement.textContent = convertedMoney;
+  if (amountElement) {
+    amountElement.textContent = convertedMoney;
   }
-
-  if (rateElement) {
-    rateElement.textContent =
-      `1 GBP = ${rate.toLocaleString()} ${visitorCurrency}`;
-  }
-
-  updatePrintCurrencySummary();
 }
 
 
@@ -2001,8 +1995,10 @@ function displayApplicant(record) {
 
   displayApplicantPhoto(record);
 
+  // Create both grant cards.
   prepareVerificationForPrint();
 
+  // Update GBP and local currency.
   updateConvertedGrant();
 }
 
@@ -2249,11 +2245,7 @@ async function printVerification() {
   }
 
   try {
-    /*
-      Wait for exchange rates when required.
-      Both GBP and local currency will be printed.
-    */
-
+    // Load exchange rates if they are not available yet.
     if (
       visitorCurrency !== BASE_CURRENCY &&
       !Number(exchangeRates[visitorCurrency])
@@ -2261,18 +2253,16 @@ async function printVerification() {
       await loadExchangeRates();
     }
 
+    // Prepare both grant cards and the existing brand logo.
     prepareVerificationForPrint();
 
+    // Update the two displayed amounts before printing.
     updateConvertedGrant();
-    updatePrintCurrencySummary();
 
-    /*
-      Wait for images to load.
-    */
-
+    // Wait for applicant and QR images.
     const images = Array.from(
       document.querySelectorAll(
-        "#verificationPrintHeader img, #applicantPhoto, #verificationQRCode img, #qrcode img"
+        "#applicantPhoto, #verificationQRCode img, #qrcode img"
       )
     );
 
@@ -2289,10 +2279,7 @@ async function printVerification() {
       })
     );
 
-    /*
-      Wait for browser fonts, including Font Awesome.
-    */
-
+    // Wait for available fonts.
     if (document.fonts?.ready) {
       await document.fonts.ready;
     }
@@ -2319,7 +2306,6 @@ async function printVerification() {
 
     prepareVerificationForPrint();
     updateConvertedGrant();
-    updatePrintCurrencySummary();
 
     window.print();
 
@@ -2412,9 +2398,7 @@ window.addEventListener("beforeprint", () => {
   if (!applicantRecord) return;
 
   prepareVerificationForPrint();
-
   updateConvertedGrant();
-  updatePrintCurrencySummary();
 });
 
 window.addEventListener("afterprint", () => {
@@ -2477,6 +2461,7 @@ async function initializeVerificationPage() {
   }
 
   updateVisitorTime();
+  updateConvertedGrant();
 
   await verificationTask;
 
