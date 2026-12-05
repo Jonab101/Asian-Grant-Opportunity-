@@ -1,23 +1,23 @@
-
 /* ============================================================
    IAWBEG — PUBLIC APPLICANT VERIFICATION SYSTEM
-   Complete Updated JavaScript
    Firebase + Firestore + QR Verification
    Automatic Asian Country, Currency and Time Zone
    Google Translation + Grant Currency Conversion
-   Applicant Photo + Print + Share
+   Applicant Photo + Professional Print + PDF + Share
 
-   Firebase project: grant-df006
+   PROGRAMME NAME: IAWBEG Women Employment
+   FIREBASE PROJECT: grant-df006
    PUBLIC COLLECTION: publicVerifications/{programmeId}
 
-   FIXES:
-   - Displays the actual programme name.
-   - Prints original GBP and converted local currency.
-   - Includes converted currency in Save as PDF.
+   UPDATED:
+   - Fixed programme name.
+   - Reuses existing footer logo in print/PDF header.
+   - Professional print/PDF layout.
+   - Prints original GBP and converted currency.
    - Waits for exchange rates before printing.
+   - Preserves applicant photo and QR code.
    - Correctly handles the CSS .hidden class.
    - Prevents endless loading.
-   - Preserves applicant photos and verification features.
    ============================================================ */
 
 
@@ -61,6 +61,8 @@ const db = getFirestore(app);
 /* ============================================================
    3. GLOBAL CONFIGURATION
    ============================================================ */
+
+const PROGRAMME_NAME = "IAWBEG Women Employment";
 
 const DEFAULT_COUNTRY = "ID";
 const DEFAULT_TIMEZONE = "Asia/Jakarta";
@@ -569,10 +571,7 @@ async function detectVisitorLocation() {
 
       const country = applyAsianCountry(code);
 
-      console.log(
-        "IAWBEG visitor country:",
-        country.name
-      );
+      console.log("IAWBEG visitor country:", country.name);
 
       return country;
 
@@ -754,7 +753,6 @@ function createLanguageSelector() {
     }
 
     applyGoogleTranslation(selectedLanguage);
-
     updateVisitorTime();
     updateConvertedGrant();
   });
@@ -1015,44 +1013,442 @@ function getGrantAmountGBP(record) {
 
 
 /* ============================================================
-   16. PRINT CURRENCY SUMMARY
+   16. PRINT LOGO DISCOVERY
+   Reuses the logo already displayed near the footer.
    ============================================================ */
 
-function updatePrintCurrencySummary(message) {
+function findExistingProgrammeLogo() {
+  const selectors = [
+    "footer img",
+    ".footer img",
+    ".site-footer img",
+    ".main-footer img",
+    "[class*='footer'] img",
+    "img[alt*='IAWBEG' i]",
+    "img[alt*='logo' i]",
+    ".logo img",
+    ".site-logo img"
+  ];
+
+  for (const selector of selectors) {
+    const images = document.querySelectorAll(selector);
+
+    for (const image of images) {
+      const source =
+        image.currentSrc ||
+        image.src ||
+        image.getAttribute("data-src") ||
+        image.getAttribute("data-lazy-src");
+
+      if (
+        source &&
+        !source.startsWith("data:image") &&
+        image.id !== "applicantPhoto"
+      ) {
+        return source;
+      }
+    }
+  }
+
+  return "";
+}
+
+
+/* ============================================================
+   17. PROFESSIONAL PRINT HEADER
+   ============================================================ */
+
+function createPrintHeader() {
   const result = document.getElementById(
     "verificationResult"
   );
 
   if (!result) return;
 
+  let header = document.getElementById(
+    "verificationPrintHeader"
+  );
+
+  if (header) return;
+
+  header = document.createElement("div");
+  header.id = "verificationPrintHeader";
+  header.className = "verification-print-header";
+
+  const logoSource = findExistingProgrammeLogo();
+
+  const logoArea = document.createElement("div");
+  logoArea.className = "verification-print-logo-area";
+
+  if (logoSource) {
+    const logo = document.createElement("img");
+
+    logo.src = logoSource;
+    logo.alt = "IAWBEG Programme Logo";
+    logo.className = "verification-print-logo";
+
+    logoArea.appendChild(logo);
+  }
+
+  const headingArea = document.createElement("div");
+  headingArea.className = "verification-print-heading";
+
+  const organisation = document.createElement("p");
+  organisation.textContent = "IAWBEG";
+
+  const programme = document.createElement("h2");
+  programme.textContent = PROGRAMME_NAME;
+
+  const subtitle = document.createElement("p");
+  subtitle.textContent = "PUBLIC APPLICANT VERIFICATION";
+
+  headingArea.appendChild(organisation);
+  headingArea.appendChild(programme);
+  headingArea.appendChild(subtitle);
+
+  header.appendChild(logoArea);
+  header.appendChild(headingArea);
+
+  result.insertBefore(header, result.firstChild);
+}
+
+
+/* ============================================================
+   18. PRINT CURRENCY SUMMARY
+   ============================================================ */
+
+function updatePrintCurrencySummary() {
+  const result = document.getElementById(
+    "verificationResult"
+  );
+
+  if (!result || !applicantRecord) return;
+
   let summary = document.getElementById(
     "printCurrencySummary"
   );
 
   if (!summary) {
-    summary = document.createElement("div");
+    summary = document.createElement("section");
 
     summary.id = "printCurrencySummary";
     summary.className = "print-currency-summary";
 
-    summary.style.padding = "12px";
-    summary.style.marginTop = "15px";
-    summary.style.border = "1px solid #999";
-    summary.style.borderRadius = "6px";
-    summary.style.fontWeight = "600";
-    summary.style.color = "#000";
-    summary.style.background = "#fff";
-    summary.style.display = "block";
+    const heading = document.createElement("h3");
+    heading.textContent = "GRANT AMOUNT DETAILS";
+
+    const originalLabel = document.createElement("p");
+    originalLabel.className = "print-original-label";
+
+    const convertedLabel = document.createElement("p");
+    convertedLabel.className = "print-converted-label";
+
+    summary.appendChild(heading);
+    summary.appendChild(originalLabel);
+    summary.appendChild(convertedLabel);
 
     result.appendChild(summary);
   }
 
-  summary.textContent = message;
+  const amount = getGrantAmountGBP(applicantRecord);
+
+  const originalLabel = summary.querySelector(
+    ".print-original-label"
+  );
+
+  const convertedLabel = summary.querySelector(
+    ".print-converted-label"
+  );
+
+  if (amount === null) {
+    originalLabel.textContent =
+      "Original grant amount (GBP): Unavailable";
+
+    convertedLabel.textContent =
+      "Converted grant amount: Unavailable";
+
+    return;
+  }
+
+  const originalMoney = formatCurrency(
+    amount,
+    BASE_CURRENCY
+  );
+
+  const rate = visitorCurrency === BASE_CURRENCY
+    ? 1
+    : Number(exchangeRates[visitorCurrency]);
+
+  originalLabel.textContent =
+    `Original grant amount (GBP): ${originalMoney}`;
+
+  if (!Number.isFinite(rate) || rate <= 0) {
+    convertedLabel.textContent =
+      `Converted grant amount (${visitorCurrency}): Conversion unavailable`;
+
+    return;
+  }
+
+  const convertedMoney = formatCurrency(
+    amount * rate,
+    visitorCurrency
+  );
+
+  convertedLabel.textContent =
+    `Converted grant amount (${visitorCurrency}): ${convertedMoney}`;
 }
 
 
 /* ============================================================
-   17. AUTOMATIC CURRENCY CONVERSION
+   19. PRINT PROGRAMME DETAILS
+   ============================================================ */
+
+function updatePrintProgrammeDetails() {
+  const result = document.getElementById(
+    "verificationResult"
+  );
+
+  if (!result) return;
+
+  let programme = document.getElementById(
+    "verificationPrintProgramme"
+  );
+
+  if (!programme) {
+    programme = document.createElement("div");
+    programme.id = "verificationPrintProgramme";
+    programme.className = "verification-print-programme";
+
+    const label = document.createElement("strong");
+    label.textContent = "Programme: ";
+
+    const value = document.createElement("span");
+    value.id = "verificationPrintProgrammeName";
+    value.textContent = PROGRAMME_NAME;
+
+    programme.appendChild(label);
+    programme.appendChild(value);
+
+    const header = document.getElementById(
+      "verificationPrintHeader"
+    );
+
+    if (header?.nextSibling) {
+      result.insertBefore(programme, header.nextSibling);
+    } else {
+      result.appendChild(programme);
+    }
+  }
+
+  const name = document.getElementById(
+    "verificationPrintProgrammeName"
+  );
+
+  if (name) {
+    name.textContent = PROGRAMME_NAME;
+  }
+}
+
+
+/* ============================================================
+   20. PRINT STYLES
+   ============================================================ */
+
+function installVerificationPrintStyles() {
+  if (document.getElementById("iawbeg-print-styles")) {
+    return;
+  }
+
+  const style = document.createElement("style");
+
+  style.id = "iawbeg-print-styles";
+
+  style.textContent = `
+    #verificationPrintHeader,
+    #verificationPrintProgramme,
+    #printCurrencySummary {
+      display: none;
+    }
+
+    @media print {
+
+      @page {
+        size: A4;
+        margin: 15mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #111111 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      #verificationResult {
+        display: block !important;
+        visibility: visible !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #111111 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+
+      #verificationResult * {
+        visibility: visible;
+      }
+
+      #verificationPrintHeader {
+        display: flex !important;
+        visibility: visible !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 22px !important;
+        width: 100% !important;
+        padding: 0 0 18px 0 !important;
+        margin: 0 0 18px 0 !important;
+        border-bottom: 3px solid #542078 !important;
+        page-break-inside: avoid !important;
+      }
+
+      .verification-print-logo-area {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        flex: 0 0 105px !important;
+        width: 105px !important;
+      }
+
+      .verification-print-logo {
+        display: block !important;
+        width: 100px !important;
+        max-width: 100px !important;
+        height: auto !important;
+        max-height: 95px !important;
+        object-fit: contain !important;
+      }
+
+      .verification-print-heading {
+        display: block !important;
+        flex: 1 !important;
+        text-align: left !important;
+      }
+
+      .verification-print-heading p:first-child {
+        font-size: 12px !important;
+        font-weight: 800 !important;
+        letter-spacing: 2px !important;
+        color: #542078 !important;
+        margin: 0 0 4px 0 !important;
+      }
+
+      .verification-print-heading h2 {
+        font-size: 21px !important;
+        font-weight: 800 !important;
+        line-height: 1.25 !important;
+        color: #35104f !important;
+        margin: 0 0 5px 0 !important;
+      }
+
+      .verification-print-heading p:last-child {
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        letter-spacing: 1.5px !important;
+        color: #555555 !important;
+        margin: 0 !important;
+      }
+
+      #verificationPrintProgramme {
+        display: block !important;
+        visibility: visible !important;
+        margin: 0 0 16px 0 !important;
+        padding: 10px 12px !important;
+        background: #f5eff9 !important;
+        border-left: 4px solid #542078 !important;
+        color: #222222 !important;
+        font-size: 12px !important;
+      }
+
+      #printCurrencySummary {
+        display: block !important;
+        visibility: visible !important;
+        margin: 18px 0 !important;
+        padding: 15px !important;
+        background: #ffffff !important;
+        border: 1px solid #b8a8c5 !important;
+        border-left: 4px solid #542078 !important;
+        border-radius: 5px !important;
+        color: #111111 !important;
+        page-break-inside: avoid !important;
+      }
+
+      #printCurrencySummary h3 {
+        color: #35104f !important;
+        font-size: 13px !important;
+        margin: 0 0 12px 0 !important;
+        font-weight: 800 !important;
+      }
+
+      #printCurrencySummary p {
+        color: #111111 !important;
+        font-size: 12px !important;
+        margin: 7px 0 !important;
+        font-weight: 600 !important;
+      }
+
+      #applicantPhoto {
+        display: block !important;
+        visibility: visible !important;
+        max-width: 150px !important;
+        height: auto !important;
+        object-fit: cover !important;
+      }
+
+      #verificationQRCode img,
+      #qrcode img {
+        display: block !important;
+        visibility: visible !important;
+        max-width: 160px !important;
+      }
+
+      button,
+      .no-print,
+      #printVerification,
+      #shareVerification,
+      #verificationLoading,
+      #verificationNotFound,
+      #verificationLanguageSelector,
+      #google_translate_element {
+        display: none !important;
+      }
+
+      #verificationResult img {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      #verificationResult,
+      #printCurrencySummary,
+      #verificationPrintHeader {
+        break-inside: avoid;
+      }
+
+      a {
+        color: #111111 !important;
+        text-decoration: none !important;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+}
+
+
+/* ============================================================
+   21. AUTOMATIC CURRENCY CONVERSION
    ============================================================ */
 
 function updateConvertedGrant() {
@@ -1081,10 +1477,7 @@ function updateConvertedGrant() {
       convertedElement.textContent = "—";
     }
 
-    updatePrintCurrencySummary(
-      "Grant amount unavailable."
-    );
-
+    updatePrintCurrencySummary();
     return;
   }
 
@@ -1107,10 +1500,7 @@ function updateConvertedGrant() {
         "Conversion temporarily unavailable";
     }
 
-    updatePrintCurrencySummary(
-      `Original grant: ${originalAmount} | Converted amount temporarily unavailable.`
-    );
-
+    updatePrintCurrencySummary();
     return;
   }
 
@@ -1130,15 +1520,12 @@ function updateConvertedGrant() {
       `1 GBP = ${rate.toLocaleString()} ${visitorCurrency}`;
   }
 
-  // Both currencies are included in the printed document.
-  updatePrintCurrencySummary(
-    `Original grant: ${originalAmount} | Converted grant: ${convertedMoney}`
-  );
+  updatePrintCurrencySummary();
 }
 
 
 /* ============================================================
-   18. ASIAN DATE AND TIME
+   22. ASIAN DATE AND TIME
    ============================================================ */
 
 function updateVisitorTime() {
@@ -1224,7 +1611,7 @@ function formatDate(value) {
 
 
 /* ============================================================
-   19. HTML ELEMENT HELPERS
+   23. HTML ELEMENT HELPERS
    ============================================================ */
 
 function setText(id, value) {
@@ -1277,7 +1664,7 @@ function setDisplay(
 
 
 /* ============================================================
-   20. APPLICANT PHOTO
+   24. APPLICANT PHOTO
    ============================================================ */
 
 function getApplicantPhotoUrl(record) {
@@ -1341,6 +1728,7 @@ function displayApplicantPhoto(record) {
   }
 
   image.classList.add("hidden");
+
   image.style.setProperty(
     "display",
     "none",
@@ -1418,7 +1806,7 @@ function displayApplicantPhoto(record) {
 
 
 /* ============================================================
-   21. APPROVAL VALIDATION
+   25. APPROVAL VALIDATION
    ============================================================ */
 
 function isApplicantApproved(record) {
@@ -1436,7 +1824,7 @@ function isApplicantApproved(record) {
 
 
 /* ============================================================
-   22. PROGRAMME ID
+   26. PROGRAMME ID
    ============================================================ */
 
 function getProgrammeId() {
@@ -1454,54 +1842,17 @@ function getProgrammeId() {
 
 
 /* ============================================================
-   23. PROGRAMME NAME HELPER
+   27. PROGRAMME NAME
+   Always uses the official programme name.
    ============================================================ */
 
-function getProgrammeName(record) {
-  const candidates = [
-    record?.programmeName,
-    record?.programmeTitle,
-    record?.programName,
-    record?.programTitle,
-    record?.grantProgrammeName,
-    record?.grantProgramName,
-    record?.grantName,
-    record?.schemeName,
-    record?.programme,
-    record?.program,
-    record?.grantProgramme,
-    record?.programmeDetails?.name,
-    record?.programDetails?.name,
-    record?.grantDetails?.name
-  ];
-
-  for (const value of candidates) {
-    if (typeof value === "string" && value.trim()) {
-      return value.trim();
-    }
-
-    if (value && typeof value === "object") {
-      const nestedName =
-        value.name ||
-        value.title ||
-        value.programmeName ||
-        value.programName;
-
-      if (
-        typeof nestedName === "string" &&
-        nestedName.trim()
-      ) {
-        return nestedName.trim();
-      }
-    }
-  }
-
-  return "";
+function getProgrammeName() {
+  return PROGRAMME_NAME;
 }
 
 
 /* ============================================================
-   24. DISPLAY APPLICANT INFORMATION
+   28. DISPLAY APPLICANT INFORMATION
    ============================================================ */
 
 function displayApplicant(record) {
@@ -1530,12 +1881,10 @@ function displayApplicant(record) {
     currentProgrammeId
   );
 
-  // Display the actual programme name.
-  const programmeName = getProgrammeName(record);
-
+  // Always display the official programme name.
   setText(
     "applicantProgramme",
-    programmeName || "Programme name unavailable"
+    PROGRAMME_NAME
   );
 
   setText(
@@ -1583,12 +1932,15 @@ function displayApplicant(record) {
 
   displayApplicantPhoto(record);
 
+  createPrintHeader();
+  updatePrintProgrammeDetails();
+  installVerificationPrintStyles();
   updateConvertedGrant();
 }
 
 
 /* ============================================================
-   25. VERIFICATION DISPLAY STATES
+   29. VERIFICATION DISPLAY STATES
    ============================================================ */
 
 function showLoading() {
@@ -1637,7 +1989,7 @@ function showNotVerified(message) {
 
 
 /* ============================================================
-   26. FIRESTORE VERIFICATION
+   30. FIRESTORE VERIFICATION
    ============================================================ */
 
 async function verifyApplicant() {
@@ -1763,7 +2115,7 @@ async function verifyApplicant() {
 
 
 /* ============================================================
-   27. QR CODE GENERATION
+   31. QR CODE GENERATION
    ============================================================ */
 
 function generateVerificationQR() {
@@ -1805,7 +2157,7 @@ function generateVerificationQR() {
 
 
 /* ============================================================
-   28. PRINT VERIFICATION
+   32. PRINT VERIFICATION
    ============================================================ */
 
 async function printVerification() {
@@ -1824,8 +2176,8 @@ async function printVerification() {
 
   try {
     /*
-      Ensure the exchange rate is available before printing.
-      The print document will contain both currencies.
+      Wait for exchange rates when required.
+      Both GBP and local currency will be printed.
     */
 
     if (
@@ -1835,9 +2187,37 @@ async function printVerification() {
       await loadExchangeRates();
     }
 
-    updateConvertedGrant();
+    // Refresh the professional print header.
+    createPrintHeader();
+    updatePrintProgrammeDetails();
 
-    // Give the browser time to update the print document.
+    // Refresh both currency amounts.
+    updateConvertedGrant();
+    updatePrintCurrencySummary();
+
+    // Install print-specific layout.
+    installVerificationPrintStyles();
+
+    // Wait for the logo and applicant photo to finish loading.
+    const images = Array.from(
+      document.querySelectorAll(
+        "#verificationPrintHeader img, #applicantPhoto, #verificationQRCode img, #qrcode img"
+      )
+    );
+
+    await Promise.all(
+      images.map(image => {
+        if (image.complete) {
+          return Promise.resolve();
+        }
+
+        return new Promise(resolve => {
+          image.addEventListener("load", resolve, { once: true });
+          image.addEventListener("error", resolve, { once: true });
+        });
+      })
+    );
+
     await new Promise(resolve => setTimeout(resolve, 300));
 
     window.print();
@@ -1846,6 +2226,7 @@ async function printVerification() {
     console.error("Print error:", error);
 
     updateConvertedGrant();
+    updatePrintCurrencySummary();
 
     window.print();
 
@@ -1858,7 +2239,7 @@ async function printVerification() {
 
 
 /* ============================================================
-   29. SHARE VERIFICATION
+   33. SHARE VERIFICATION
    ============================================================ */
 
 async function shareVerification() {
@@ -1871,7 +2252,7 @@ async function shareVerification() {
   const shareData = {
     title: "IAWBEG Applicant Verification",
     text:
-      `${applicantName} — Official IAWBEG applicant verification.`,
+      `${applicantName} — Official IAWBEG Women Employment verification.`,
     url: window.location.href
   };
 
@@ -1902,7 +2283,7 @@ async function shareVerification() {
 
 
 /* ============================================================
-   30. ACTION BUTTONS
+   34. ACTION BUTTONS
    ============================================================ */
 
 function initializeActionButtons() {
@@ -1931,13 +2312,33 @@ function initializeActionButtons() {
 
 
 /* ============================================================
-   31. INITIALIZE VERIFICATION PAGE
+   35. PRINT EVENT SUPPORT
+   ============================================================ */
+
+window.addEventListener("beforeprint", () => {
+  if (!applicantRecord) return;
+
+  createPrintHeader();
+  updatePrintProgrammeDetails();
+  updateConvertedGrant();
+  updatePrintCurrencySummary();
+});
+
+window.addEventListener("afterprint", () => {
+  console.log("IAWBEG verification print completed.");
+});
+
+
+/* ============================================================
+   36. INITIALIZE VERIFICATION PAGE
    ============================================================ */
 
 async function initializeVerificationPage() {
   console.log(
     "IAWBEG Public Verification System initializing..."
   );
+
+  installVerificationPrintStyles();
 
   showLoading();
 
@@ -1997,7 +2398,7 @@ async function initializeVerificationPage() {
 
 
 /* ============================================================
-   32. START APPLICATION
+   37. START APPLICATION
    ============================================================ */
 
 function startVerificationApplication() {
