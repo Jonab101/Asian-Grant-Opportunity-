@@ -1,0 +1,355 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#542078">
+  <meta name="description" content="Apply for the IAWBEG Women's Business Empowerment Grant.">
+  <title>Grant Application | IAWBEG</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="application.css">
+</head>
+
+<body>
+
+<header class="application-header">
+  <a href="/" class="brand">
+    <span class="brand-icon">IAWBEG</span>
+    <span>
+      <strong>IAWBEG</strong>
+      <small>Women's Business Empowerment Grant</small>
+    </span>
+  </a>
+
+  <a href="/" class="back-link">← Back to homepage</a>
+</header>
+
+<main class="application-main">
+
+  <section class="application-intro">
+    <span class="eyebrow">APPLICATION PORTAL</span>
+    <h1>Women's Business Empowerment Grant</h1>
+    <p>
+      Complete the application form below. Please provide accurate
+      information so that your application can be properly reviewed.
+    </p>
+
+    <div class="notice">
+      Submitting an application does not automatically mean approval
+      or guarantee the award of a grant.
+    </div>
+  </section>
+
+  <form id="iawbegApplicationForm">
+
+    <section class="form-section">
+      <div class="section-heading">
+        <span>01</span>
+        <div>
+          <h2>Personal Information</h2>
+          <p>Tell us about yourself.</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+
+        <label>
+          First name *
+          <input name="first_name" required maxlength="80" autocomplete="given-name">
+        </label>
+
+        <label>
+          Middle name
+          <input name="middle_name" maxlength="80">
+        </label>
+
+        <label>
+          Last name *
+          <input name="last_name" required maxlength="80" autocomplete="family-name">
+        </label>
+
+        <label>
+          Date of birth *
+          <input type="date" name="date_of_birth" required>
+        </label>
+
+        <label>
+          Nationality *
+          <input name="nationality" required maxlength="100">
+        </label>
+
+        <label>
+          Country of residence *
+          <input name="country" required maxlength="100" placeholder="Enter your country">
+        </label>
+
+        <label>
+          State / Province / Region *
+          <input name="region" required maxlength="100">
+        </label>
+
+        <label>
+          City / Town *
+          <input name="city" required maxlength="100">
+        </label>
+
+        <label class="full-width">
+          Residential address *
+          <input name="residential_address" required maxlength="250">
+        </label>
+
+      </div>
+    </section>
+
+    <section class="form-section">
+      <div class="section-heading">
+        <span>02</span>
+        <div>
+          <h2>Contact Information</h2>
+          <p>How can we contact you?</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+
+        <label>
+          Email address *
+          <input type="email" name="email" required maxlength="150" autocomplete="email">
+        </label>
+
+        <label>
+          Confirm email address *
+          <input type="email" name="confirm_email" required maxlength="150">
+        </label>
+
+        <label>
+          Mobile phone number *
+          <input type="tel" name="phone" required maxlength="30" placeholder="+62...">
+        </label>
+
+        <label>
+          WhatsApp number
+          <input type="tel" name="whatsapp" maxlength="30">
+        </label>
+
+        <label class="full-width">
+          Preferred communication language *
+          <select name="language" required>
+            <option value="">Select language</option>
+            <option value="English">English</option>
+            <option value="Indonesian">Indonesian</option>
+            <option value="French">French</option>
+            <option value="Chinese">Chinese</option>
+            <option value="Japanese">Japanese</option>
+            <option value="Korean">Korean</option>
+            <option value="Thai">Thai</option>
+            <option value="Filipino">Filipino</option>
+            <option value="Spanish">Spanish</option>
+            <option value="German">German</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+
+      </div>
+    </section>
+
+    <section class="form-section">
+      <div class="section-heading">
+        <span>03</span>
+        <div>
+          <h2>Business Information</h2>
+          <p>Tell us about your business or business idea.</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+
+        <label class="full-width">
+          Do you currently own or operate a business? *
+          <select name="owns_business" required>
+            <option value="">Select an answer</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No, I am planning to start one</option>
+          </select>
+        </label>
+
+        <label>
+          Business name
+          <input name="business_name" maxlength="150">
+        </label>
+
+        <label>
+          Business category *
+          <select name="business_category" required>
+            <option value="">Select category</option>
+            <option>Agriculture</option>
+            <option>Fashion and Clothing</option>
+            <option>Food and Catering</option>
+            <option>Retail and Trading</option>
+            <option>Beauty and Cosmetics</option>
+            <option>Education</option>
+            <option>Healthcare</option>
+            <option>Technology</option>
+            <option>Manufacturing</option>
+            <option>Professional Services</option>
+            <option>Other</option>
+          </select>
+        </label>
+
+        <label>
+          Business location
+          <input name="business_location" maxlength="200">
+        </label>
+
+        <label>
+          Business establishment date
+          <input type="date" name="business_start_date">
+        </label>
+
+        <label>
+          Is your business registered?
+          <select name="business_registered">
+            <option value="">Select an answer</option>
+            <option>Yes</option>
+            <option>No</option>
+            <option>Registration in progress</option>
+            <option>Not applicable</option>
+          </select>
+        </label>
+
+        <label>
+          Number of current employees
+          <select name="employees">
+            <option value="">Select</option>
+            <option>Just me</option>
+            <option>1–5</option>
+            <option>6–10</option>
+            <option>11–20</option>
+            <option>More than 20</option>
+          </select>
+        </label>
+
+        <label class="full-width">
+          Describe your business or business idea *
+          <textarea name="business_description" required rows="4" maxlength="3000"></textarea>
+        </label>
+
+        <label class="full-width">
+          What are the main challenges facing your business? *
+          <textarea name="business_challenges" required rows="4" maxlength="3000"></textarea>
+        </label>
+
+      </div>
+    </section>
+
+    <section class="form-section">
+      <div class="section-heading">
+        <span>04</span>
+        <div>
+          <h2>Grant Request</h2>
+          <p>Explain the support you are requesting.</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+
+        <label>
+          Amount of funding requested *
+          <input name="funding_amount" required maxlength="80" placeholder="Enter amount and currency">
+        </label>
+
+        <label>
+          Expected additional jobs
+          <input type="number" name="expected_jobs" min="0" max="100000">
+        </label>
+
+        <label class="full-width">
+          How will you use the grant? *
+          <textarea name="fund_usage" required rows="4" maxlength="3000"></textarea>
+        </label>
+
+        <label class="full-width">
+          What impact will the funding have on your business? *
+          <textarea name="expected_impact" required rows="4" maxlength="3000"></textarea>
+        </label>
+
+        <label class="full-width">
+          Why should your application be considered? *
+          <textarea name="application_reason" required rows="5" maxlength="3000"></textarea>
+        </label>
+
+      </div>
+    </section>
+
+    <section class="form-section">
+      <div class="section-heading">
+        <span>05</span>
+        <div>
+          <h2>Applicant Declaration</h2>
+          <p>Please read the statements carefully.</p>
+        </div>
+      </div>
+
+      <div class="declaration-list">
+
+        <label class="check-label">
+          <input type="checkbox" name="accurate_information" value="Yes" required>
+          <span>I confirm that the information I have provided is accurate and complete.</span>
+        </label>
+
+        <label class="check-label">
+          <input type="checkbox" name="no_guaranteed_approval" value="Yes" required>
+          <span>I understand that submitting this application does not guarantee approval or grant funding.</span>
+        </label>
+
+        <label class="check-label">
+          <input type="checkbox" name="privacy_consent" value="Yes" required>
+          <span>I consent to the processing of my information for application assessment in accordance with the applicable privacy policy.</span>
+        </label>
+
+      </div>
+
+      <p class="privacy-note">
+        Do not enter bank passwords, card PINs or online banking credentials
+        in this application. Banking details, if required, will be requested
+        separately through an appropriate secure process.
+      </p>
+    </section>
+
+    <div class="form-footer">
+
+      <div id="formMessage" role="status" aria-live="polite"></div>
+
+      <button type="submit" id="submitApplication">
+        Submit Application
+        <span>→</span>
+      </button>
+
+      <p>
+        Need assistance?
+        <a href="mailto:iawbegwomengrant@gmail.com">
+          Contact IAWBEG
+        </a>
+      </p>
+
+    </div>
+
+  </form>
+
+</main>
+
+<footer class="application-footer">
+  <p>© <span id="currentYear"></span> IAWBEG. All rights reserved.</p>
+  <a href="/">Return to homepage</a>
+</footer>
+
+<script src="application.js" defer></script>
+
+</body>
+</html>
