@@ -27,9 +27,9 @@ const questions = [
   ["fund_usage", "How Will You Use the Grant?", "control_textarea", true],
   ["expected_impact", "Expected Business Impact", "control_textarea", true],
   ["application_reason", "Why Should Your Application Be Considered?", "control_textarea", true],
-  ["accurate_information", "Applicant Confirms Information Is Accurate", "control_textbox", true],
-  ["Guaranteed_approval", "Applicant Understands Approval Is Guaranteed", "control_textbox", true],
-  ["privacy_consent", "Applicant Privacy Consent", "control_textbox", true]
+  ["accurate_information", "I confirm that the information I provided is accurate.", "control_textbox", true],
+  ["no_guaranteed_approval", "I understand that submitting an application does not guarantee approval or funding.", "control_textbox", true],
+  ["privacy_consent", "I have read and agree to the privacy notice.", "control_textbox", true]
 ];
 
 export default async function handler(req, res) {
@@ -75,54 +75,59 @@ export default async function handler(req, res) {
     process.env.JOTFORM_NOTIFY_EMAIL ||
     "iawbegwomengrant@gmail.com";
 
-  const formQuestions = questions.map((item, index) => ({
-    type: item[2],
-    text: item[1],
-    name: item[0],
-    order: String(index + 1),
-    required: item[3] ? "Yes" : "No",
-    readonly: "No",
-    validation: "None",
-    size: "30",
-    labelAlign: "Auto",
-    hint: ""
-  }));
+  const formBody = new URLSearchParams();
 
-  const formDefinition = {
-    questions: formQuestions,
+  questions.forEach((item, index) => {
+    const [name, text, type, required] = item;
+    const prefix = `questions[${index}]`;
 
-    properties: {
-      title: "IAWBEG Women's Business Empowerment Grant Application",
-      height: "600",
-      thanktext:
-        "Thank you. Your application has been received by IAWBEG. Your application will be reviewed. Submission guarantee approval and funding."
-    },
+    formBody.append(`${prefix}[type]`, type);
+    formBody.append(`${prefix}[text]`, text);
+    formBody.append(`${prefix}[name]`, name);
+    formBody.append(`${prefix}[order]`, String(index + 1));
+    formBody.append(`${prefix}[required]`, required ? "Yes" : "No");
+    formBody.append(`${prefix}[readonly]`, "No");
+    formBody.append(`${prefix}[validation]`, "None");
+    formBody.append(`${prefix}[size]`, "30");
+    formBody.append(`${prefix}[labelAlign]`, "Auto");
+    formBody.append(`${prefix}[hint]`, "");
+  });
 
-    emails: [
-      {
-        type: "notification",
-        name: "notification",
-        from: "default",
-        to: notificationEmail,
-        subject: "New IAWBEG Grant Application Received",
-        html: "false"
-      }
-    ]
-  };
+  formBody.append(
+    "properties[title]",
+    "IAWBEG Women's Business Empowerment Grant Application"
+  );
+  formBody.append("properties[height]", "600");
+  formBody.append(
+    "properties[thanktext]",
+    "Thank you. Your application has been received by IAWBEG and will be reviewed. Submission does not guarantee approval or funding."
+  );
+
+  const emailPrefix = "emails[0]";
+
+  formBody.append(`${emailPrefix}[type]`, "notification");
+  formBody.append(`${emailPrefix}[name]`, "notification");
+  formBody.append(`${emailPrefix}[from]`, "default");
+  formBody.append(`${emailPrefix}[to]`, notificationEmail);
+  formBody.append(
+    `${emailPrefix}[subject]`,
+    "New IAWBEG Grant Application Received"
+  );
+  formBody.append(`${emailPrefix}[html]`, "false");
 
   try {
-    const endpoint =
+    const response = await fetch(
       "https://api.jotform.com/user/forms?apiKey=" +
-      encodeURIComponent(apiKey);
-
-    const response = await fetch(endpoint, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify(formDefinition)
-    });
+        encodeURIComponent(apiKey),
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Accept": "application/json"
+        },
+        body: formBody.toString()
+      }
+    );
 
     const result = await response.json();
 
@@ -132,10 +137,7 @@ export default async function handler(req, res) {
       !result.content ||
       !result.content.id
     ) {
-      console.error(
-        "Jotform form creation failed:",
-        result.message || "Unknown API error"
-      );
+      console.error("Jotform form creation failed:", result);
 
       return res.status(502).json({
         success: false,
@@ -149,15 +151,11 @@ export default async function handler(req, res) {
       message: "Your Jotform application form has been created.",
       formId: String(result.content.id),
       formUrl: result.content.url || null,
-      nextStep:
-        "Save this form ID in Vercel as JOTFORM_FORM_ID before accepting applications."
+      nextStep: "Save this form ID in Vercel as JOTFORM_FORM_ID."
     });
 
   } catch (error) {
-    console.error(
-      "Jotform connection error:",
-      error.message
-    );
+    console.error("Jotform connection error:", error);
 
     return res.status(500).json({
       success: false,
