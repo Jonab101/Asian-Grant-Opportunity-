@@ -26,7 +26,26 @@
     </span>
   </a>
 
-  <a href="/" class="back-link">← Back to homepage</a>
+  <div class="application-header-actions">
+    <label class="language-picker">
+      <span class="visually-hidden">Choose language</span>
+      <select id="applicationLanguage" aria-label="Choose application language">
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="zh">中文</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="th">ไทย</option>
+        <option value="tl">Filipino</option>
+        <option value="id">Bahasa Indonesia</option>
+        <option value="es">Español</option>
+        <option value="de">Deutsch</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+    </label>
+
+    <a href="/" class="back-link">← Back to homepage</a>
+  </div>
 </header>
 
 <main class="application-main">
@@ -85,7 +104,7 @@
 
         <label>
           Country of residence *
-          <input name="country" required maxlength="100" placeholder="Enter your country">
+          <input name="country" required maxlength="100" placeholder="Enter your country" id="applicantCountry">
         </label>
 
         <label>
@@ -257,12 +276,29 @@
         </div>
       </div>
 
-      <div class="form-grid">
+      <div class="grant-amount-panel">
+        <span class="grant-amount-label">IAWBEG GRANT AMOUNT</span>
+        <strong class="grant-amount-original">£8,000 GBP</strong>
 
-        <label>
-          Amount of funding requested *
-          <input name="funding_amount" required maxlength="80" placeholder="Enter amount and currency">
-        </label>
+        <div class="grant-local-equivalent">
+          <span>Estimated value in your local currency</span>
+          <strong id="localGrantAmount">Calculating local equivalent...</strong>
+        </div>
+
+        <p id="exchangeRateMessage" class="exchange-rate-message" aria-live="polite">
+          Detecting your country and checking the latest available exchange rate.
+        </p>
+
+        <p class="grant-rate-disclaimer">
+          The grant amount is fixed at £8,000 GBP. The local-currency figure
+          is an estimate for information only and may change with exchange rates.
+        </p>
+      </div>
+
+      <!-- Fixed value retained for the existing application submission system. -->
+      <input type="hidden" name="funding_amount" value="8000 GBP">
+
+      <div class="form-grid">
 
         <label>
           Expected additional jobs
@@ -348,6 +384,8 @@
   <p>© <span id="currentYear"></span> IAWBEG. All rights reserved.</p>
   <a href="/">Return to homepage</a>
 </footer>
+
+<div id="google_translate_element" hidden></div>
 
 <script src="application.js" defer></script>
 
