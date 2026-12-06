@@ -8,154 +8,149 @@
 
 <style>
 :root {
-  --purple: #542078;
-  --dark: #35104f;
-  --gold: #d9b65d;
-  --bg: #f5f2f8;
+  --purple:#542078;
+  --dark:#35104f;
+  --gold:#d9b65d;
+  --background:#f5f2f8;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing:border-box; }
 
 body {
-  margin: 0;
-  padding: 20px 14px;
-  background: var(--bg);
-  font-family: Arial, sans-serif;
-  color: #333;
+  margin:0;
+  padding:18px 12px;
+  background:var(--background);
+  color:#333;
+  font-family:Arial,Helvetica,sans-serif;
 }
 
 .container {
-  max-width: 650px;
-  margin: 25px auto;
-  background: white;
-  border-radius: 15px;
-  overflow: hidden;
-  box-shadow: 0 5px 25px rgba(0,0,0,.08);
+  max-width:650px;
+  margin:20px auto;
+  background:#fff;
+  border-radius:14px;
+  overflow:hidden;
+  box-shadow:0 5px 25px rgba(0,0,0,.08);
 }
 
 .header {
-  background: var(--purple);
-  color: white;
-  padding: 28px 20px;
-  text-align: center;
-  border-bottom: 4px solid var(--gold);
+  background:var(--purple);
+  color:white;
+  padding:30px 20px;
+  text-align:center;
+  border-bottom:5px solid var(--gold);
 }
 
 .header h1 {
-  margin: 0 0 8px;
-  font-size: 23px;
+  margin:0;
+  font-size:29px;
+  letter-spacing:3px;
 }
 
 .header p {
-  margin: 0;
-  font-size: 13px;
-  color: #eadcf5;
+  font-size:12px;
+  color:#eadcf5;
+  margin:9px 0 0;
 }
 
-.content {
-  padding: 25px 22px;
-}
+.content { padding:24px 20px; }
+
+h2 { color:var(--purple); }
 
 label {
-  display: block;
-  margin: 17px 0 7px;
-  font-weight: bold;
-  font-size: 14px;
+  display:block;
+  font-weight:bold;
+  font-size:14px;
+  margin:17px 0 7px;
 }
 
-input, select {
-  width: 100%;
-  padding: 13px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  font-size: 15px;
-  background: white;
+input,select {
+  width:100%;
+  padding:13px;
+  border:1px solid #ddd;
+  border-radius:8px;
+  background:white;
+  font-size:15px;
 }
 
-input:focus, select:focus {
-  outline: 2px solid #b99bce;
-  border-color: var(--purple);
+input:focus,select:focus {
+  outline:2px solid #b99bce;
+  border-color:var(--purple);
 }
 
 button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 18px;
-  border: none;
-  border-radius: 8px;
-  background: var(--purple);
-  color: white;
-  font-size: 15px;
-  font-weight: bold;
-  cursor: pointer;
+  width:100%;
+  padding:14px;
+  margin-top:17px;
+  border:0;
+  border-radius:8px;
+  background:var(--purple);
+  color:white;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
 }
 
 button:disabled {
-  opacity: .6;
-  cursor: not-allowed;
+  opacity:.6;
+  cursor:not-allowed;
 }
 
 .preview-button {
-  background: #eee6f4;
-  color: var(--purple);
+  background:#eee6f4;
+  color:var(--purple);
 }
 
 .preview {
-  display: none;
-  margin-top: 22px;
-  padding: 17px;
-  border: 1px solid #ddd;
-  border-radius: 9px;
-  background: #faf8fc;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
+  display:none;
+  margin-top:20px;
+  padding:17px;
+  background:#faf8fc;
+  border:1px solid #ddd;
+  border-radius:9px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
 }
 
-.preview h3 {
-  color: var(--purple);
-}
+.preview h3 { color:var(--purple); }
 
 .status {
-  display: none;
-  padding: 13px;
-  margin-top: 18px;
-  border-radius: 8px;
-  line-height: 1.5;
-  font-size: 14px;
+  display:none;
+  padding:13px;
+  margin-top:17px;
+  border-radius:8px;
+  font-size:14px;
+  line-height:1.5;
 }
 
-.status.success {
-  display: block;
-  background: #e9f7ed;
-  color: #17632d;
+.success {
+  display:block;
+  background:#e9f7ed;
+  color:#17632d;
 }
 
-.status.error {
-  display: block;
-  background: #fff0f0;
-  color: #a32121;
-}
-
-.footer {
-  padding: 18px;
-  background: var(--dark);
-  color: #eee;
-  text-align: center;
-  font-size: 12px;
-}
-
-.footer a {
-  color: #f0d58a;
+.error {
+  display:block;
+  background:#fff0f0;
+  color:#a32121;
 }
 
 .note {
-  font-size: 12px;
-  color: #777;
-  line-height: 1.6;
-  margin-top: 12px;
+  color:#777;
+  font-size:12px;
+  line-height:1.6;
+  margin-top:15px;
 }
+
+.footer {
+  background:var(--dark);
+  color:#eadcf5;
+  text-align:center;
+  padding:20px;
+  font-size:12px;
+}
+
+.footer strong { color:#f0d58a; }
 </style>
 </head>
 
@@ -163,23 +158,19 @@ button:disabled {
 
 <div class="container">
 
-  <div class="header">
+  <header class="header">
     <h1>IAWBEG</h1>
-    <p>Official Email Administration</p>
+    <p>OFFICIAL EMAIL ADMINISTRATION</p>
     <p>Applicant Communication Centre</p>
-  </div>
+  </header>
 
-  <div class="content">
+  <main class="content">
 
-    <h2 style="color:#542078;margin-top:0">
-      Send Applicant Email
-    </h2>
+    <h2>Send Applicant Email</h2>
 
     <form id="emailForm">
 
-      <label for="adminToken">
-        Private Admin Token
-      </label>
+      <label for="adminToken">Private Admin Token</label>
       <input
         type="password"
         id="adminToken"
@@ -188,30 +179,24 @@ button:disabled {
         required
       >
 
-      <label for="applicantName">
-        Applicant Full Name
-      </label>
+      <label for="applicantName">Applicant Full Name</label>
       <input
         type="text"
         id="applicantName"
-        placeholder="Enter applicant's name"
+        placeholder="Enter applicant's full name"
         maxlength="120"
         required
       >
 
-      <label for="applicantEmail">
-        Applicant Email Address
-      </label>
+      <label for="applicantEmail">Applicant Email Address</label>
       <input
         type="email"
         id="applicantEmail"
-        placeholder="applicant@example.com"
+        placeholder="Enter applicant's email"
         required
       >
 
-      <label for="referenceNumber">
-        Application Reference Number
-      </label>
+      <label for="referenceNumber">Application Reference Number</label>
       <input
         type="text"
         id="referenceNumber"
@@ -220,10 +205,8 @@ button:disabled {
         required
       >
 
-      <label for="emailType">
-        Select Email Type
-      </label>
-      <select id="emailType" required>
+      <label for="emailType">Email Type</label>
+      <select id="emailType">
         <option value="received">
           Application Received – Under Review
         </option>
@@ -232,12 +215,19 @@ button:disabled {
         </option>
       </select>
 
+      <label for="language">Select Recipient's Language</label>
+      <select id="language">
+        <option value="en">English</option>
+        <option value="id">Indonesian – Bahasa Indonesia</option>
+        <option value="ms">Malaysian – Bahasa Melayu</option>
+      </select>
+
       <button
         type="button"
         class="preview-button"
         id="previewButton"
       >
-        Preview Email
+        Preview Selected Language
       </button>
 
       <div class="preview" id="preview"></div>
@@ -249,32 +239,19 @@ button:disabled {
       <div class="status" id="status"></div>
 
       <p class="note">
-        Emails are sent individually. Always confirm the
-        applicant's status and email address before sending.
-        The admin token is not saved by this page.
+        Always confirm the applicant's details and application
+        status before sending. Emails are sent individually.
       </p>
 
     </form>
 
-  </div>
+  </main>
 
-  <div class="footer">
-    <p><strong>IAWBEG Applications Team</strong></p>
-
-    <p>
-      <a href="https://asian-grant.vercel.app/">
-        Official Website
-      </a>
-    </p>
-
-    <p>
-      <a href="mailto:iawbegwomengrant@gmail.com">
-        iawbegwomengrant@gmail.com
-      </a>
-    </p>
-
+  <footer class="footer">
+    <strong>IAWBEG Applications Team</strong>
+    <p>Official Applicant Communication Centre</p>
     <p>© 2026 IAWBEG. All rights reserved.</p>
-  </div>
+  </footer>
 
 </div>
 
@@ -283,6 +260,77 @@ const form = document.getElementById("emailForm");
 const preview = document.getElementById("preview");
 const statusBox = document.getElementById("status");
 const sendButton = document.getElementById("sendButton");
+
+const translations = {
+  en: {
+    received: "Application Received – Under Review",
+    approved: "Application Approved",
+    dear: "Dear",
+    receivedText: `
+      <p>Thank you for submitting your application to IAWBEG. We confirm that your application has been received successfully.</p>
+      <p>Your application is currently awaiting review by our application review team.</p>
+      <p>Our team will contact you when there is an update or if additional information is required.</p>
+      <p><strong>No payment is required at the application review stage.</strong></p>
+      <p>Receiving this email does not mean your application has been approved.</p>
+    `,
+    approvedText: `
+      <p>We are pleased to inform you that your IAWBEG application has been approved following review.</p>
+      <p>Your next stage involves administrative processing and beneficiary identification card preparation.</p>
+      <p>The stated administrative and beneficiary ID preparation fee is <strong>Rp2,000,000</strong>.</p>
+      <p>Please obtain the official written fee breakdown and verified payment instructions before making any payment. Always request an official receipt. Do not transfer money to an unverified personal account.</p>
+    `,
+    reference: "Application Reference",
+    regards: "Kind regards,",
+    team: "IAWBEG Applications Team",
+    website: "VISIT OFFICIAL WEBSITE"
+  },
+
+  id: {
+    received: "Aplikasi Diterima – Sedang Ditinjau",
+    approved: "Aplikasi Disetujui",
+    dear: "Yth.",
+    receivedText: `
+      <p>Terima kasih telah mengirimkan aplikasi Anda kepada IAWBEG. Kami mengonfirmasi bahwa aplikasi Anda telah berhasil diterima.</p>
+      <p>Saat ini, aplikasi Anda sedang menunggu peninjauan oleh tim peninjau aplikasi kami.</p>
+      <p>Tim kami akan menghubungi Anda jika terdapat perkembangan atau jika informasi tambahan diperlukan.</p>
+      <p><strong>Tidak ada pembayaran yang diperlukan pada tahap peninjauan aplikasi.</strong></p>
+      <p>Penerimaan email ini bukan berarti aplikasi Anda telah disetujui.</p>
+    `,
+    approvedText: `
+      <p>Dengan senang hati kami memberitahukan bahwa aplikasi IAWBEG Anda telah disetujui setelah melalui proses peninjauan.</p>
+      <p>Tahap selanjutnya mencakup proses administrasi dan persiapan kartu identitas penerima manfaat.</p>
+      <p>Biaya administrasi dan persiapan kartu identitas penerima manfaat yang dinyatakan adalah sebesar <strong>Rp2.000.000</strong>.</p>
+      <p>Sebelum melakukan pembayaran, mintalah rincian biaya resmi secara tertulis dan instruksi pembayaran yang telah diverifikasi. Selalu minta bukti pembayaran resmi. Jangan mentransfer uang ke rekening pribadi yang belum diverifikasi.</p>
+    `,
+    reference: "Nomor Referensi Aplikasi",
+    regards: "Hormat kami,",
+    team: "Tim Aplikasi IAWBEG",
+    website: "KUNJUNGI SITUS WEB RESMI"
+  },
+
+  ms: {
+    received: "Permohonan Diterima – Sedang Disemak",
+    approved: "Permohonan Diluluskan",
+    dear: "Kepada",
+    receivedText: `
+      <p>Terima kasih kerana menghantar permohonan anda kepada IAWBEG. Kami mengesahkan bahawa permohonan anda telah berjaya diterima.</p>
+      <p>Permohonan anda kini sedang menunggu semakan oleh pasukan penilai permohonan kami.</p>
+      <p>Pasukan kami akan menghubungi anda sekiranya terdapat perkembangan atau maklumat tambahan diperlukan.</p>
+      <p><strong>Tiada bayaran diperlukan pada peringkat semakan permohonan.</strong></p>
+      <p>Penerimaan e-mel ini tidak bermakna permohonan anda telah diluluskan.</p>
+    `,
+    approvedText: `
+      <p>Sukacita dimaklumkan bahawa permohonan IAWBEG anda telah diluluskan selepas proses semakan.</p>
+      <p>Peringkat seterusnya melibatkan urusan pentadbiran dan penyediaan kad pengenalan penerima manfaat.</p>
+      <p>Yuran pentadbiran dan penyediaan kad pengenalan penerima manfaat yang dinyatakan ialah sebanyak <strong>Rp2,000,000</strong>.</p>
+      <p>Sebelum membuat pembayaran, sila dapatkan pecahan yuran rasmi secara bertulis dan arahan pembayaran yang telah disahkan. Sentiasa minta resit rasmi. Jangan pindahkan wang ke akaun peribadi yang belum disahkan.</p>
+    `,
+    reference: "Nombor Rujukan Permohonan",
+    regards: "Salam hormat,",
+    team: "Pasukan Permohonan IAWBEG",
+    website: "LAYARI LAMAN WEB RASMI"
+  }
+};
 
 function escapeHtml(value) {
   return value.replace(/[&<>"']/g, char => ({
@@ -294,98 +342,126 @@ function escapeHtml(value) {
   })[char]);
 }
 
-function getEmailContent() {
-  const name = escapeHtml(
-    document.getElementById("applicantName").value.trim()
-  );
-
-  const email = document.getElementById("applicantEmail").value.trim();
-
-  const reference = escapeHtml(
-    document.getElementById("referenceNumber").value.trim()
-  );
-
+function getContent() {
+  const name = document.getElementById("applicantName").value.trim();
+  const reference = document.getElementById("referenceNumber").value.trim();
+  const language = document.getElementById("language").value;
   const type = document.getElementById("emailType").value;
 
+  const t = translations[language];
   const approved = type === "approved";
 
   return {
-    name,
-    email,
-    reference,
+    name: escapeHtml(name),
+    reference: escapeHtml(reference),
+    language,
     type,
-    subject: approved
-      ? "IAWBEG – Official Application Approval Notification"
-      : "IAWBEG – Confirmation of Application Receipt",
-
-    message: approved
-      ? `
-        <h3>Application Approved</h3>
-        <p>Dear ${name},</p>
-        <p>Your application to the International Asian Women's Business & Education Grant (IAWBEG) has been approved following review.</p>
-        <p>Your next stage involves administrative paperwork and beneficiary identification card preparation.</p>
-        <p>The stated administrative and beneficiary ID preparation fee is <strong>Rp2,000,000</strong>.</p>
-        <p>Please obtain the official written fee breakdown, payment instructions and verified recipient before making any payment. Request an official receipt.</p>
-        <p>Do not transfer money to an unverified personal account.</p>
-        <p>Reference: ${reference}</p>
-      `
-      : `
-        <h3>Application Received – Under Review</h3>
-        <p>Dear ${name},</p>
-        <p>Thank you for submitting your application to IAWBEG.</p>
-        <p>We confirm that your application has been received successfully and is awaiting review by our application review team.</p>
-        <p>Our team will contact you when there is an update or if additional information is required.</p>
-        <p><strong>No payment is required at the application review stage.</strong></p>
-        <p>Receiving this email does not mean your application has been approved.</p>
-        <p>Reference: ${reference}</p>
-      `
+    heading: approved ? t.approved : t.received,
+    subject: language === "en"
+      ? approved
+        ? "IAWBEG – Application Approval Notification"
+        : "IAWBEG – Confirmation of Application Receipt"
+      : language === "id"
+        ? approved
+          ? "IAWBEG – Pemberitahuan Persetujuan Aplikasi"
+          : "IAWBEG – Konfirmasi Penerimaan Aplikasi"
+        : approved
+          ? "IAWBEG – Pemberitahuan Kelulusan Permohonan"
+          : "IAWBEG – Pengesahan Penerimaan Permohonan",
+    message: approved ? t.approvedText : t.receivedText,
+    referenceLabel: t.reference,
+    regards: t.regards,
+    team: t.team,
+    website: t.website
   };
 }
 
 document.getElementById("previewButton").addEventListener("click", () => {
-  const content = getEmailContent();
+  const name = document.getElementById("applicantName").value.trim();
+  const reference = document.getElementById("referenceNumber").value.trim();
 
-  if (!content.name || !content.email || !content.reference) {
-    alert("Please complete the applicant details first.");
+  if (!name || !reference) {
+    alert("Please enter the applicant's name and reference number.");
     return;
   }
 
+  const c = getContent();
+
   preview.innerHTML = `
-    <h3>${content.subject}</h3>
-    ${content.message}
-    <hr>
-    <p><strong>IAWBEG Applications Team</strong></p>
-    <p>
-      <a href="https://asian-grant.vercel.app/">
-        Official Website
+    <h3>${c.heading}</h3>
+    <p>${translations[c.language].dear} ${c.name},</p>
+    ${c.message}
+    <p><strong>${c.referenceLabel}:</strong><br>${c.reference}</p>
+    <p>${c.regards}<br><strong style="color:#542078">${c.team}</strong></p>
+
+    <div style="
+      background:#35104f;
+      padding:20px;
+      text-align:center;
+      color:white;
+      border-radius:8px;
+    ">
+      <div style="color:#f0d58a;font-size:12px;margin-bottom:12px;">
+        IAWBEG
+      </div>
+
+      <a href="https://asian-grant.vercel.app/"
+        target="_blank"
+        style="
+          display:inline-block;
+          background:#542078;
+          color:white;
+          border:1px solid #d9b65d;
+          padding:14px 18px;
+          text-decoration:none;
+          border-radius:6px;
+          font-weight:bold;
+        ">
+        ${c.website}
       </a>
-    </p>
-    <p>WhatsApp: +234 701 487 9905</p>
-    <p>iawbegwomengrant@gmail.com</p>
-    <p>85 Nith Street, Glasgow, G1 3GB, United Kingdom</p>
-    <p>© 2026 IAWBEG. All rights reserved.</p>
+
+      <p style="margin:15px 0 0;">
+        <a href="https://wa.me/2347014879905"
+          target="_blank"
+          aria-label="WhatsApp"
+          style="text-decoration:none;">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+            width="42" height="42" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="23" fill="#25D366"/>
+            <path fill="#fff"
+              d="M34.7 13.3A15 15 0 0 0 10.9 31.4L9 39l7.8-2.1a15 15 0 0 0 17.9-23.6ZM24 36.1c-2.2 0-4.4-.6-6.3-1.8l-.5-.3-4.6 1.2 1.2-4.5-.3-.5A12.1 12.1 0 1 1 24 36.1Zm6.6-9.1c-.4-.2-2.3-1.1-2.7-1.2-.4-.1-.6-.2-.9.2-.3.4-1 1.2-1.2 1.4-.2.3-.5.3-.9.1-.4-.2-1.7-.6-3.2-2-1.2-1.1-2-2.4-2.2-2.8-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.7.1-.3 0-.5 0-.7-.1-.2-.9-2.1-1.2-2.9-.3-.7-.6-.6-.9-.6h-.8c-.3 0-.7.1-1.1.5-.4.4-1.4 1.4-1.4 3.3s1.4 3.8 1.6 4.1c.2.3 2.8 4.3 6.8 6 1 .4 1.8.7 2.4.8 1 .3 1.9.2 2.6.1.8-.1 2.3-.9 2.7-1.8.3-.9.3-1.7.2-1.8-.1-.2-.4-.3-.8-.5Z"/>
+          </svg>
+        </a>
+      </p>
+    </div>
   `;
 
   preview.style.display = "block";
-  preview.scrollIntoView({ behavior: "smooth" });
+  preview.scrollIntoView({ behavior:"smooth" });
 });
 
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", async event => {
   event.preventDefault();
 
   const token = document.getElementById("adminToken").value;
-  const content = getEmailContent();
+  const applicantName = document.getElementById("applicantName").value.trim();
+  const applicantEmail = document.getElementById("applicantEmail").value.trim();
+  const referenceNumber = document.getElementById("referenceNumber").value.trim();
+  const emailType = document.getElementById("emailType").value;
+  const language = document.getElementById("language").value;
 
-  if (!token || !content.name || !content.email || !content.reference) {
+  if (!token || !applicantName || !applicantEmail || !referenceNumber) {
     alert("Please complete all fields.");
     return;
   }
 
-  const confirmed = confirm(
-    "Send this email to " + content.email + "?"
+  const confirmation = confirm(
+    "Send this email to " + applicantEmail +
+    " in " + document.getElementById("language").selectedOptions[0].text + "?"
   );
 
-  if (!confirmed) return;
+  if (!confirmation) return;
 
   sendButton.disabled = true;
   sendButton.textContent = "Sending email...";
@@ -395,16 +471,17 @@ form.addEventListener("submit", async (event) => {
 
   try {
     const response = await fetch("/api/send-iawbeg-email", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + token
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer " + token
       },
-      body: JSON.stringify({
-        applicantName: document.getElementById("applicantName").value.trim(),
-        applicantEmail: content.email,
-        referenceNumber: document.getElementById("referenceNumber").value.trim(),
-        emailType: content.type
+      body:JSON.stringify({
+        applicantName,
+        applicantEmail,
+        referenceNumber,
+        emailType,
+        language
       })
     });
 
@@ -416,7 +493,7 @@ form.addEventListener("submit", async (event) => {
 
     statusBox.className = "status success";
     statusBox.textContent =
-      "The email provider accepted the message. Check the provider's delivery logs to confirm its delivery status.";
+      "Email accepted by the email provider. Check the delivery logs for its delivery status.";
 
     document.getElementById("adminToken").value = "";
 
