@@ -33,10 +33,16 @@ const allowedFields = [
 ];
 
 function clean(value, max = 3000) {
-  return String(value ?? "").trim().slice(0, max);
+  if (typeof value !== "string" && typeof value !== "number") {
+    return "";
+  }
+
+  return String(value).trim().slice(0, max);
 }
 
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+
   if (req.method !== "POST") {
     return res.status(405).json({
       success: false,
@@ -56,7 +62,7 @@ export default async function handler(req, res) {
 
   const data = req.body || {};
 
-  // Basic honeypot spam check.
+  // Honeypot spam check.
   if (data.website) {
     return res.status(400).json({
       success: false,
@@ -119,9 +125,7 @@ export default async function handler(req, res) {
     });
   }
 
-  if (
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(submission.email)
-  ) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(submission.email)) {
     return res.status(400).json({
       success: false,
       message: "Please provide a valid email address."
@@ -140,12 +144,13 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Retrieve the actual question IDs from Jotform.
+    // Retrieve Jotform's actual question IDs.
     const questionsResponse = await fetch(
       `https://api.jotform.com/form/${encodeURIComponent(formId)}/questions`,
       {
         headers: {
-          "APIKEY": apiKey
+          "APIKEY": apiKey,
+          "Accept": "application/json"
         }
       }
     );
@@ -156,6 +161,8 @@ export default async function handler(req, res) {
       !questionsResponse.ok ||
       questionsResult.responseCode !== 200
     ) {
+      console.error("Jotform questions error:", questionsResult);
+
       throw new Error("Could not retrieve Jotform questions.");
     }
 
@@ -177,9 +184,8 @@ export default async function handler(req, res) {
       const qid = questionIds[field];
 
       if (!qid) {
-        throw new Error(
-          `Jotform field is missing: ${field}`
-        );
+        console.error("Missing Jotform question:", field);
+        throw new Error(`Jotform field is missing: ${field}`);
       }
 
       formBody.append(`submission[${qid}]`, value);
@@ -191,7 +197,8 @@ export default async function handler(req, res) {
         method: "POST",
         headers: {
           "APIKEY": apiKey,
-          "Content-Type": "application/x-www-form-urlencoded"
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Accept": "application/json"
         },
         body: formBody.toString()
       }
@@ -201,7 +208,9 @@ export default async function handler(req, res) {
 
     if (
       !submitResponse.ok ||
-      submitResult.responseCode !== 200
+      submitResult.responseCode !== 200 ||
+      !submitResult.content ||
+      !submitResult.content.submissionID
     ) {
       console.error("Jotform submission error:", submitResult);
       throw new Error("Jotform did not accept the submission.");
