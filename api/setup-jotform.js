@@ -28,11 +28,13 @@ const questions = [
   ["expected_impact", "Expected Business Impact", "control_textarea", true],
   ["application_reason", "Why Should Your Application Be Considered?", "control_textarea", true],
   ["accurate_information", "Applicant Confirms Information Is Accurate", "control_textbox", true],
-  ["no_guaranteed_approval", "Applicant Understands Approval Is Not Guaranteed", "control_textbox", true],
+  ["Guaranteed_approval", "Applicant Understands Approval Is Guaranteed", "control_textbox", true],
   ["privacy_consent", "Applicant Privacy Consent", "control_textbox", true]
 ];
 
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+
   if (req.method !== "POST") {
     return res.status(405).json({
       success: false,
@@ -51,7 +53,10 @@ export default async function handler(req, res) {
     });
   }
 
-  if (suppliedSecret !== setupSecret) {
+  if (
+    typeof suppliedSecret !== "string" ||
+    suppliedSecret !== setupSecret
+  ) {
     return res.status(403).json({
       success: false,
       message: "Invalid setup authorization."
@@ -66,28 +71,39 @@ export default async function handler(req, res) {
     });
   }
 
+  const notificationEmail =
+    process.env.JOTFORM_NOTIFY_EMAIL ||
+    "iawbegwomengrant@gmail.com";
+
   const formQuestions = questions.map((item, index) => ({
     type: item[2],
     text: item[1],
     name: item[0],
     order: String(index + 1),
     required: item[3] ? "Yes" : "No",
-    readonly: "No"
+    readonly: "No",
+    validation: "None",
+    size: "30",
+    labelAlign: "Auto",
+    hint: ""
   }));
 
   const formDefinition = {
     questions: formQuestions,
+
     properties: {
       title: "IAWBEG Women's Business Empowerment Grant Application",
       height: "600",
-      thanktext: "Thank you. Your application has been received by IAWBEG."
+      thanktext:
+        "Thank you. Your application has been received by IAWBEG. Your application will be reviewed. Submission guarantee approval and funding."
     },
+
     emails: [
       {
         type: "notification",
         name: "notification",
         from: "default",
-        to: process.env.JOTFORM_NOTIFY_EMAIL || "iawbegwomengrant@gmail.com",
+        to: notificationEmail,
         subject: "New IAWBEG Grant Application Received",
         html: "false"
       }
@@ -95,22 +111,31 @@ export default async function handler(req, res) {
   };
 
   try {
-    const response = await fetch(
-      "https://api.jotform.com/user/forms",
-      {
-        method: "POST",
-        headers: {
-          "APIKEY": apiKey,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(formDefinition)
-      }
-    );
+    const endpoint =
+      "https://api.jotform.com/user/forms?apiKey=" +
+      encodeURIComponent(apiKey);
+
+    const response = await fetch(endpoint, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify(formDefinition)
+    });
 
     const result = await response.json();
 
-    if (!response.ok || result.responseCode !== 200) {
-      console.error("Jotform form creation failed:", result);
+    if (
+      !response.ok ||
+      result.responseCode !== 200 ||
+      !result.content ||
+      !result.content.id
+    ) {
+      console.error(
+        "Jotform form creation failed:",
+        result.message || "Unknown API error"
+      );
 
       return res.status(502).json({
         success: false,
@@ -122,17 +147,21 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: true,
       message: "Your Jotform application form has been created.",
-      formId: result.content.id,
-      formUrl: result.content.url,
-      nextStep: "Add the returned form ID to Vercel as JOTFORM_FORM_ID."
+      formId: String(result.content.id),
+      formUrl: result.content.url || null,
+      nextStep:
+        "Save this form ID in Vercel as JOTFORM_FORM_ID before accepting applications."
     });
 
   } catch (error) {
-    console.error(error);
+    console.error(
+      "Jotform connection error:",
+      error.message
+    );
 
     return res.status(500).json({
       success: false,
-      message: "Unable to connect to Jotform."
+      message: "Unable to connect to Jotform. Please try again."
     });
   }
 }
